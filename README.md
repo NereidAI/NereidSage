@@ -5,8 +5,6 @@
 > **Status: Phase 0 skeleton implemented** — EdgeX 4.0.2 App Service,
 > Zen Engine (zen-go v0.20.0) behind a `DecisionEngine` interface,
 > management REST plane on embedded SQLite, amd64/arm64 images.
-> Read [`docs/design.md`](docs/design.md) and [`AGENTS.md`](AGENTS.md)
-> first.
 
 NereidSage is an EdgeX 4.0 **Go App Service** that embeds the
 [Zen Engine](https://github.com/gorules/zen) (GoRules, Rust core, JSON
@@ -31,8 +29,10 @@ In one sentence:
 
 ## Where to start
 
-1. [`AGENTS.md`](AGENTS.md) — repo rules and boundaries (read first).
-2. [`docs/design.md`](docs/design.md) — the full design and phase plan.
+1. [`CONTRIBUTING.md`](CONTRIBUTING.md) — build, test, and commit
+   conventions.
+2. [`docker-compose.yaml`](docker-compose.yaml) — run the service
+   against an EdgeX 4.0.2 network.
 
 ## License
 
