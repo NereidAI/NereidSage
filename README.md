@@ -2,6 +2,19 @@
 
 # NereidSage
 
+[![CI](https://github.com/NereidAI/NereidSage/actions/workflows/ci.yml/badge.svg)](https://github.com/NereidAI/NereidSage/actions/workflows/ci.yml)
+[![Dev Images](https://github.com/NereidAI/NereidSage/actions/workflows/publish-dev.yml/badge.svg)](https://github.com/NereidAI/NereidSage/actions/workflows/publish-dev.yml)
+[![Release](https://github.com/NereidAI/NereidSage/actions/workflows/release.yml/badge.svg)](https://github.com/NereidAI/NereidSage/actions/workflows/release.yml)
+[![DCO](https://github.com/NereidAI/NereidSage/actions/workflows/dco.yml/badge.svg)](https://github.com/NereidAI/NereidSage/actions/workflows/dco.yml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/nereidai/nereidsage)](https://goreportcard.com/report/github.com/nereidai/nereidsage)
+[![License](https://img.shields.io/github/license/NereidAI/NereidSage)](LICENSE)
+[![Architectures](https://img.shields.io/badge/arch-amd64%20%7C%20arm64-627185?logo=linux&logoColor=white)](https://github.com/NereidAI/NereidSage/actions/workflows/release.yml)
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/nereidai/nereidsage.svg)](https://pkg.go.dev/github.com/nereidai/nereidsage)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe519e?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
+[![GHCR image](https://img.shields.io/badge/GHCR-image-2496ED?logo=docker&logoColor=white)](https://github.com/NereidAI/NereidSage/pkgs/container/nereidsage)
+[![EdgeX Foundry](https://img.shields.io/badge/EdgeX-4.0-blue.svg)](https://www.edgexfoundry.org/)
+
 > **Status: Phase 0 skeleton implemented** — EdgeX 4.0.2 App Service,
 > Zen Engine (zen-go v0.20.0) behind a `DecisionEngine` interface,
 > management REST plane on embedded SQLite, amd64/arm64 images.
