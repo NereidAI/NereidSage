@@ -1,0 +1,7 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+# Copy to local.mk (git-ignored) to speed up local builds with a regional
+# proxy/mirror. A missing local.mk means a pristine direct build.
+# GOPROXY=https://proxy.example.invalid
+# BASE=golang:1.27.3-bookworm

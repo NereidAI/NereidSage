@@ -1,0 +1,42 @@
+NereidSage
+Copyright 2026 NereidAI
+
+This product includes software developed by NereidAI.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this product except in compliance with the License. You may obtain a copy of
+the License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Upstream Project Acknowledgment
+
+This product is an EdgeX Foundry Application Service built on top of the
+EdgeX app-functions-sdk-go and go-mod-* support libraries. EdgeX Foundry is a
+vendor-neutral open-source edge Internet of Things framework hosted by the
+Linux Foundation (website: https://www.edgexfoundry.io/, source code:
+https://github.com/edgexfoundry) and is licensed under the Apache License,
+Version 2.0. This product integrates with EdgeX Foundry through its published
+APIs and libraries and does not redistribute EdgeX Foundry source code. This
+product is an independent work and is not part of, or endorsed by, EdgeX
+Foundry or the Linux Foundation.
+
+Decision Engine
+
+This product embeds the Zen Engine (GoRules, Rust core, JSON Decision Model)
+through the github.com/gorules/zen-go Go binding. Zen Engine is licensed
+under the Apache License, Version 2.0. The prebuilt libzen_ffi.a artifacts
+shipped by the binding are used as-is; see the binding's license texts in
+the Go module cache.
+
+Third-Party Weak Copyleft Dependencies
+
+This product statically links third-party Go modules, including
+github.com/eclipse/paho.mqtt.golang (dual-licensed under EPL-2.0 / EDL-1.0)
+and github.com/hashicorp/go-multierror (MPL-2.0). Their file-level licenses
+apply only to the source files distributed under those licenses and do not
+change the Apache-2.0 license terms of this product.
+
+This product depends on additional third-party open-source components, each
+distributed under its own license. Dependency license texts are available in
+the respective upstream repositories.

@@ -1,0 +1,19 @@
+// Copyright (C) 2026 NereidAI
+// SPDX-License-Identifier: Apache-2.0
+
+package store
+
+import "encoding/json"
+
+// Store is the decision registry and audit-log contract. The in-memory
+// implementation backs tests; SQLiteStore is the production one.
+type Store interface {
+	Put(id string, jdm json.RawMessage) (Decision, error)
+	Activate(id string, version int) error
+	Deactivate(id string) error
+	Get(id string) (Decision, error)
+	List() []Decision
+	LatestVersion(id string) (int, error)
+	Record(decisionID string, version int, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation
+	Evaluations() []Evaluation
+}

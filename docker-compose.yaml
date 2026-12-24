@@ -1,0 +1,41 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+services:
+  nereid-sage:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${NEREIDSAGE_VERSION:-0.0.0-dev}
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: ghcr.io/nereidai/nereidsage:${NEREIDSAGE_VERSION:-0.0.0-dev}
+    pull_policy: build
+    command: ["-cp=keeper.http://edgex-core-keeper:59890", "--registry"]
+    container_name: nereid-sage
+    restart: unless-stopped
+    ports:
+      - "59752:59752"
+    volumes:
+      - nereid-sage-data:/app/data
+    environment:
+      - EDGEX_SECURITY_SECRET_STORE=false
+      - WRITABLE_LOGLEVEL=INFO
+      - EDGEX_OVERWRITE_CONFIG=true
+      - SERVICE_HOST=0.0.0.0
+      - NEREIDSAGE_API_TOKEN=${NEREIDSAGE_API_TOKEN:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - edgex-network
+
+networks:
+  edgex-network:
+    external: true
+    name: edgex_edgex-network
+
+volumes:
+  nereid-sage-data:
