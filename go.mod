@@ -7,7 +7,7 @@ go 1.27.3
 
 require (
 	github.com/edgexfoundry/app-functions-sdk-go/v4 v4.0.2
-	github.com/gorules/zen-go v0.20.0
+	github.com/gorules/zen-go/v2 v2.1.2
 	github.com/labstack/echo/v4 v4.15.2
 	modernc.org/sqlite v1.64.0
 )

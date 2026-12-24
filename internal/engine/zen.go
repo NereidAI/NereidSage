@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/gorules/zen-go"
+	"github.com/gorules/zen-go/v2"
 )
 
 // ZenEngine is the first DecisionEngine implementation: the Zen Engine
@@ -71,6 +71,21 @@ func (z *ZenEngine) evaluate(id string, input json.RawMessage, trace bool) (Resu
 		res.Trace = *resp.Trace
 	}
 	return res, nil
+}
+
+// Batch evaluates each input in order. Decisions are cached per id, so
+// this is a sequential loop over Evaluate; the native batch API needs a
+// loader key, which the cache model does not use.
+func (z *ZenEngine) Batch(inputs []BatchInput) ([]Result, error) {
+	out := make([]Result, 0, len(inputs))
+	for _, in := range inputs {
+		res, err := z.Evaluate(in.ID, in.Input)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, res)
+	}
+	return out, nil
 }
 
 func (z *ZenEngine) DeleteDecision(id string) error {

@@ -35,6 +35,8 @@ type DecisionEngine interface {
 	Evaluate(id string, input json.RawMessage) (Result, error)
 	// EvaluateWithTrace runs the decision and returns the evaluation trace.
 	EvaluateWithTrace(id string, input json.RawMessage) (Result, error)
+	// Batch evaluates a list of (id, input) pairs in order.
+	Batch(inputs []BatchInput) ([]Result, error)
 	// DeleteDecision disposes the compiled decision id.
 	DeleteDecision(id string) error
 	// Close releases native resources.

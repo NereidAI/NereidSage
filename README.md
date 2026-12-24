@@ -16,7 +16,7 @@
 [![EdgeX Foundry](https://img.shields.io/badge/EdgeX-4.0-blue.svg)](https://www.edgexfoundry.org/)
 
 > **Status: Phase 0 skeleton implemented** — EdgeX 4.0.2 App Service,
-> Zen Engine (zen-go v0.20.0) behind a `DecisionEngine` interface,
+> Zen Engine (zen-go v2.1.2) behind a `DecisionEngine` interface,
 > management REST plane on embedded SQLite, amd64/arm64 images.
 
 NereidSage is an EdgeX 4.0 **Go App Service** that embeds the
@@ -60,7 +60,7 @@ this product would not exist:
 - **[Zen Engine](https://github.com/gorules/zen)** by
   [GoRules](https://github.com/gorules) — the Rust-core JSON Decision
   Model (JDM) decision engine, embedded here through the
-  `github.com/gorules/zen-go` Go binding (v0.20.0). Zen provides the
+  `github.com/gorules/zen-go/v2` Go binding (v2.1.2). Zen provides the
   decision tables, switches, expressions, functions and sub-decisions
   that NereidSage evaluates; the engine sits behind the
   `DecisionEngine` interface so it stays replaceable.

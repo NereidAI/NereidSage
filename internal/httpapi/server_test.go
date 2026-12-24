@@ -26,6 +26,13 @@ func (fakeEngine) Evaluate(id string, input json.RawMessage) (engine.Result, err
 func (fakeEngine) EvaluateWithTrace(id string, input json.RawMessage) (engine.Result, error) {
 	return engine.Result{Output: input}, nil
 }
+func (fakeEngine) Batch(inputs []engine.BatchInput) ([]engine.Result, error) {
+	out := make([]engine.Result, 0, len(inputs))
+	for _, in := range inputs {
+		out = append(out, engine.Result{Output: in.Input})
+	}
+	return out, nil
+}
 func (fakeEngine) DeleteDecision(string) error { return nil }
 func (fakeEngine) Close() error                { return nil }
 
