@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NereidAI/NereidSage/internal/binding"
 	"github.com/NereidAI/NereidSage/internal/engine"
 	"github.com/NereidAI/NereidSage/internal/store"
 )
@@ -22,14 +23,15 @@ import (
 // Server is the management API.
 type Server struct {
 	store    store.Store
+	bindings binding.Store
 	compiler engine.Compiler
 	registry *engine.Registry
 	token    string // bearer token; empty disables auth (local dev only)
 }
 
 // New builds a management API server.
-func New(s store.Store, c engine.Compiler, r *engine.Registry, token string) *Server {
-	return &Server{store: s, compiler: c, registry: r, token: token}
+func New(s store.Store, b binding.Store, c engine.Compiler, r *engine.Registry, token string) *Server {
+	return &Server{store: s, bindings: b, compiler: c, registry: r, token: token}
 }
 
 // Handler returns the routed HTTP handler.
@@ -46,6 +48,14 @@ func (srv *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/sage/evaluations", srv.listEvaluations)
 	mux.HandleFunc("GET /api/v1/sage/backup", srv.exportBackup)
 	mux.HandleFunc("POST /api/v1/sage/backup/restore", srv.restoreBackup)
+	mux.HandleFunc("POST /api/v1/sage/bindings", srv.createBinding)
+	mux.HandleFunc("GET /api/v1/sage/bindings", srv.listBindings)
+	mux.HandleFunc("GET /api/v1/sage/bindings/{id}", srv.getBinding)
+	mux.HandleFunc("PUT /api/v1/sage/bindings/{id}", srv.replaceBinding)
+	mux.HandleFunc("DELETE /api/v1/sage/bindings/{id}", srv.deleteBinding)
+	mux.HandleFunc("POST /api/v1/sage/bindings/{id}/enable", srv.enableBinding)
+	mux.HandleFunc("POST /api/v1/sage/bindings/{id}/disable", srv.disableBinding)
+	mux.HandleFunc("GET /api/v1/sage/action-runs", srv.listActionRuns)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 	})
@@ -240,7 +250,7 @@ func (srv *Server) evaluateDecision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !body.DryRun {
-		srv.store.Record(id, d.Version, body.Input, res.Output, time.Since(start).Milliseconds(), res.Trace)
+		srv.store.Record(id, d.Version, "", "", body.Input, res.Output, time.Since(start).Milliseconds(), res.Trace)
 	}
 	resp := map[string]any{"id": id, "version": d.Version, "output": res.Output}
 	if body.Trace && res.Trace != nil {

@@ -151,19 +151,19 @@ func (s *SQLiteStore) LatestVersion(id string) (int, error) {
 	return v, nil
 }
 
-func (s *SQLiteStore) Record(decisionID string, version int, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation {
-	e := Evaluation{ID: fmt.Sprintf("eval-%d-%d", time.Now().UnixNano(), version), DecisionID: decisionID, Version: version, DurationMs: durationMs, Output: output, Trace: trace, CreatedAt: time.Now().UTC()}
+func (s *SQLiteStore) Record(decisionID string, version int, bindingID, eventID string, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation {
+	e := Evaluation{ID: fmt.Sprintf("eval-%d-%d", time.Now().UnixNano(), version), DecisionID: decisionID, Version: version, BindingID: bindingID, EventID: eventID, DurationMs: durationMs, Output: output, Trace: trace, CreatedAt: time.Now().UTC()}
 	// Input hash is computed by the caller-facing helper in store.go;
 	// here we recompute identically.
 	sum := hashInput(input)
 	e.InputHash = sum
-	_, _ = s.db.Exec(`INSERT INTO evaluations (id, decision_id, version, input_hash, output, duration_ms, trace, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		e.ID, decisionID, version, e.InputHash, output, durationMs, trace, e.CreatedAt.Format(time.RFC3339))
+	_, _ = s.db.Exec(`INSERT INTO evaluations (id, decision_id, version, binding_id, event_id, input_hash, output, duration_ms, trace, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		e.ID, decisionID, version, bindingID, eventID, e.InputHash, output, durationMs, trace, e.CreatedAt.Format(time.RFC3339))
 	return e
 }
 
 func (s *SQLiteStore) Evaluations() []Evaluation {
-	rows, err := s.db.Query(`SELECT id, decision_id, version, input_hash, output, duration_ms, trace, created_at FROM evaluations ORDER BY created_at DESC, id DESC`)
+	rows, err := s.db.Query(`SELECT id, decision_id, version, COALESCE(binding_id,''), COALESCE(event_id,''), input_hash, output, duration_ms, trace, created_at FROM evaluations ORDER BY created_at DESC, id DESC`)
 	if err != nil {
 		return []Evaluation{}
 	}
@@ -173,7 +173,7 @@ func (s *SQLiteStore) Evaluations() []Evaluation {
 		var e Evaluation
 		var created string
 		var output, trace []byte
-		if err := rows.Scan(&e.ID, &e.DecisionID, &e.Version, &e.InputHash, &output, &e.DurationMs, &trace, &created); err == nil {
+		if err := rows.Scan(&e.ID, &e.DecisionID, &e.Version, &e.BindingID, &e.EventID, &e.InputHash, &output, &e.DurationMs, &trace, &created); err == nil {
 			e.Output = output
 			e.Trace = trace
 			e.CreatedAt, _ = time.Parse(time.RFC3339, created)
@@ -182,5 +182,8 @@ func (s *SQLiteStore) Evaluations() []Evaluation {
 	}
 	return out
 }
+
+// DB exposes the underlying handle for companion stores (binding store).
+func (s *SQLiteStore) DB() *sql.DB { return s.db }
 
 func (s *SQLiteStore) Close() error { return s.db.Close() }

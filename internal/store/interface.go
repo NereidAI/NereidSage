@@ -15,7 +15,7 @@ type Store interface {
 	GetVersion(id string, version int) (Decision, error)
 	List() []Decision
 	LatestVersion(id string) (int, error)
-	Record(decisionID string, version int, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation
+	Record(decisionID string, version int, bindingID, eventID string, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation
 	Evaluations() []Evaluation
 	// Backup returns all retained versions plus active pointers as a
 	// portable document; Restore replaces the decision set from one.

@@ -39,6 +39,8 @@ type Evaluation struct {
 	ID         string          `json:"id"`
 	DecisionID string          `json:"decision_id"`
 	Version    int             `json:"version"`
+	BindingID  string          `json:"binding_id,omitempty"`
+	EventID    string          `json:"event_id,omitempty"`
 	InputHash  string          `json:"input_hash"`
 	Output     json.RawMessage `json:"output"`
 	DurationMs int64           `json:"duration_ms"`
@@ -173,11 +175,13 @@ func hashInput(input json.RawMessage) string {
 }
 
 // Record appends an audit entry. Input is hashed, never stored raw.
-func (s *MemoryStore) Record(decisionID string, version int, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation {
+func (s *MemoryStore) Record(decisionID string, version int, bindingID, eventID string, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation {
 	e := Evaluation{
 		ID:         fmt.Sprintf("eval-%d", s.seq+1),
 		DecisionID: decisionID,
 		Version:    version,
+		BindingID:  bindingID,
+		EventID:    eventID,
 		InputHash:  hashInput(input),
 		Output:     output,
 		DurationMs: durationMs,

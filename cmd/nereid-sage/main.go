@@ -34,6 +34,7 @@ func main() {
 		log.Fatalf("open store: %v", err)
 	}
 	defer st.Close()
+	bindingStore := store.NewSQLiteBindingStore(st.DB())
 	compiler := engine.NewZenCompiler()
 	defer compiler.Close()
 	registry := engine.NewRegistry()
@@ -44,7 +45,7 @@ func main() {
 		log.Printf("nereid-sage standalone on %s", addr)
 		srv := &http.Server{
 			Addr:              addr,
-			Handler:           httpapi.New(st, compiler, registry, token).Handler(),
+			Handler:           httpapi.New(st, bindingStore, compiler, registry, token).Handler(),
 			ReadHeaderTimeout: 10 * time.Second,
 		}
 		if err := srv.ListenAndServe(); err != nil {
@@ -61,7 +62,7 @@ func main() {
 	// catch-all forwards every /api/v1/sage/* request to the same
 	// net/http mux used in standalone mode; registering exact Echo
 	// paths would not match the mux's {id}/... subtrees.
-	mux := httpapi.New(st, compiler, registry, token).Handler()
+	mux := httpapi.New(st, bindingStore, compiler, registry, token).Handler()
 	handler := func(c echo.Context) error {
 		mux.ServeHTTP(c.Response(), c.Request())
 		return nil
@@ -78,13 +79,18 @@ func main() {
 		}
 	}
 
-	// Default pipeline: evaluate the active decision bound to the
-	// incoming event, if any; pass through otherwise. Bindings and
-	// actions land in Phase 2 (docs/design.md §5).
-	if err := svc.SetDefaultFunctionsPipeline(func(cxt interfaces.AppFunctionContext, data interface{}) (bool, interface{}) {
-		log.Printf("nereid-sage: event received, no binding yet (Phase 2)")
-		return true, data
-	}); err != nil {
+	// Default pipeline: match trigger bindings on the incoming event,
+	// evaluate the bound decision and run its actions (design §5).
+	commander := newCoreCommander(os.Getenv("CORE_COMMAND_URL"))
+	pipeline := newEventPipeline(pipelineDeps{
+		bindings:  bindingStore,
+		decisions: st,
+		compiler:  compiler,
+		registry:  registry,
+		commander: commander,
+		logf:      log.Printf,
+	})
+	if err := svc.SetDefaultFunctionsPipeline(pipeline); err != nil {
 		log.Fatalf("pipeline: %v", err)
 	}
 	if err := svc.Run(); err != nil {

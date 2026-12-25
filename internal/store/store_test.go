@@ -44,7 +44,7 @@ func TestMemoryStoreAuditNeverNull(t *testing.T) {
 	if got := s.Evaluations(); got == nil {
 		t.Fatal("Evaluations returned nil, want empty slice")
 	}
-	e := s.Record("rule", 1, json.RawMessage(`{"input":5}`), json.RawMessage(`{"output":0}`), 3, nil)
+	e := s.Record("rule", 1, "", "", json.RawMessage(`{"input":5}`), json.RawMessage(`{"output":0}`), 3, nil)
 	if e.InputHash == "" {
 		t.Fatal("input hash empty")
 	}
@@ -63,7 +63,7 @@ func TestSQLiteStoreRoundTrip(t *testing.T) {
 	if _, err := s.Put("rule", json.RawMessage(`{"v":1}`)); err != nil {
 		t.Fatal(err)
 	}
-	s.Record("rule", 1, json.RawMessage(`{"input":5}`), json.RawMessage(`{"output":0}`), 2, nil)
+	s.Record("rule", 1, "", "", json.RawMessage(`{"input":5}`), json.RawMessage(`{"output":0}`), 2, nil)
 	if got := s.List(); len(got) != 1 || got[0].ID != "rule" {
 		t.Fatalf("list: %+v", got)
 	}
