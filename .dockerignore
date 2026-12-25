@@ -1,0 +1,15 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+.git
+.github
+.tmp
+dist
+*.tar
+*.tar.gz
+/nereid-sage
+*.db
+*.db-wal
+*.db-shm
+.env
+local.mk

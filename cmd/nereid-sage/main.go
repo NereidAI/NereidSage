@@ -55,22 +55,23 @@ func main() {
 	if !ok {
 		log.Fatalf("failed to create EdgeX App Service %q (is the keeper reachable?)", serviceKey)
 	}
-	// Management plane on the service's web server. The same mux as
-	// standalone mode serves every custom route.
+	// Management plane on the service's web server. One Echo
+	// catch-all forwards every /api/v1/sage/* request to the same
+	// net/http mux used in standalone mode; registering exact Echo
+	// paths would not match the mux's {id}/... subtrees.
 	mux := httpapi.New(st, eng, token).Handler()
+	handler := func(c echo.Context) error {
+		mux.ServeHTTP(c.Response(), c.Request())
+		return nil
+	}
 	for _, route := range []struct {
 		path    string
 		methods []string
 	}{
-		{"/api/v1/sage/decisions", []string{"POST", "GET"}},
-		{"/api/v1/sage/decisions/", []string{"GET", "PUT", "DELETE", "POST"}},
-		{"/api/v1/sage/evaluations", []string{"GET"}},
-		{"/healthz", []string{"GET"}},
+		{"/api/v1/sage/*", []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete}},
+		{"/healthz", []string{http.MethodGet}},
 	} {
-		if err := svc.AddCustomRoute(route.path, interfaces.Authenticated, func(c echo.Context) error {
-			mux.ServeHTTP(c.Response(), c.Request())
-			return nil
-		}, route.methods...); err != nil {
+		if err := svc.AddCustomRoute(route.path, interfaces.Authenticated, handler, route.methods...); err != nil {
 			log.Printf("route %s: %v", route.path, err)
 		}
 	}
