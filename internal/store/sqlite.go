@@ -99,15 +99,49 @@ func (s *SQLiteStore) Put(id string, jdm json.RawMessage) (Decision, error) {
 }
 
 func (s *SQLiteStore) Activate(id string, version int) error {
-	if _, err := s.db.Exec(`INSERT OR REPLACE INTO active_pointers (id, version) VALUES (?, ?)`, id, version); err != nil {
+	tx, err := s.db.Begin()
+	if err != nil {
 		return err
 	}
-	return nil
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ?`, StatusDisabled, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ? AND version = ?`, StatusActive, id, version); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT OR REPLACE INTO active_pointers (id, version) VALUES (?, ?)`, id, version); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *SQLiteStore) Deactivate(id string) error {
-	_, err := s.db.Exec(`DELETE FROM active_pointers WHERE id = ?`, id)
-	return err
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ?`, StatusDisabled, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM active_pointers WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// GetVersion returns a specific retained version.
+func (s *SQLiteStore) GetVersion(id string, version int) (Decision, error) {
+	var d Decision
+	var created string
+	err := s.db.QueryRow(`SELECT id, version, status, jdm, created_at FROM decisions WHERE id = ? AND version = ?`, id, version).
+		Scan(&d.ID, &d.Version, &d.Status, &d.JDM, &created)
+	if err != nil {
+		return Decision{}, fmt.Errorf("%w: %s v%d", ErrNotFound, id, version)
+	}
+	d.CreatedAt, _ = time.Parse(time.RFC3339, created)
+	return d, nil
 }
 
 func (s *SQLiteStore) Get(id string) (Decision, error) {

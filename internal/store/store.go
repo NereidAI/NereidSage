@@ -94,6 +94,10 @@ func (s *MemoryStore) Activate(id string, version int) error {
 	if version < 1 || version > len(s.decisions[id]) {
 		return fmt.Errorf("version %d out of range for %s", version, id)
 	}
+	for i := range s.decisions[id] {
+		s.decisions[id][i].Status = StatusDisabled
+	}
+	s.decisions[id][version-1].Status = StatusActive
 	s.active[id] = version
 	return nil
 }
@@ -116,6 +120,9 @@ func (s *MemoryStore) Deactivate(id string) error {
 		return fmt.Errorf("%w: %s", ErrNotFound, id)
 	}
 	delete(s.active, id)
+	for i := range s.decisions[id] {
+		s.decisions[id][i].Status = StatusDisabled
+	}
 	return nil
 }
 
@@ -132,6 +139,17 @@ func (s *MemoryStore) Get(id string) (Decision, error) {
 		return Decision{}, fmt.Errorf("%w (no active version): %s", ErrNotFound, id)
 	}
 	return versions[v-1], nil
+}
+
+// GetVersion returns a specific retained version.
+func (s *MemoryStore) GetVersion(id string, version int) (Decision, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	versions := s.decisions[id]
+	if version < 1 || version > len(versions) {
+		return Decision{}, fmt.Errorf("%w: %s v%d", ErrNotFound, id, version)
+	}
+	return versions[version-1], nil
 }
 
 // List returns the active version of every decision, sorted by id.

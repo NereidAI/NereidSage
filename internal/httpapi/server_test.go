@@ -15,29 +15,43 @@ import (
 	"github.com/NereidAI/NereidSage/internal/store"
 )
 
-// fakeEngine is a DecisionEngine stand-in: it accepts any JDM and
-// echoes the input back as output.
-type fakeEngine struct{}
+// fakeCompiled echoes the input back as output.
+type fakeCompiled struct{}
 
-func (fakeEngine) CreateDecision(string, []byte) error { return nil }
-func (fakeEngine) Evaluate(id string, input json.RawMessage) (engine.Result, error) {
+func (fakeCompiled) Evaluate(input json.RawMessage, _ bool) (engine.Result, error) {
 	return engine.Result{Output: input}, nil
 }
-func (fakeEngine) EvaluateWithTrace(id string, input json.RawMessage) (engine.Result, error) {
-	return engine.Result{Output: input}, nil
-}
-func (fakeEngine) Batch(inputs []engine.BatchInput) ([]engine.Result, error) {
-	out := make([]engine.Result, 0, len(inputs))
-	for _, in := range inputs {
-		out = append(out, engine.Result{Output: in.Input})
+func (fakeCompiled) Close() {}
+
+type fakeCompiler struct{}
+
+func (fakeCompiler) Compile(jdm []byte) (engine.Compiled, error) {
+	if !json.Valid(jdm) {
+		return nil, engine.ErrNotFound
 	}
-	return out, nil
+	return fakeCompiled{}, nil
 }
-func (fakeEngine) DeleteDecision(string) error { return nil }
-func (fakeEngine) Close() error                { return nil }
+func (fakeCompiler) Close() error { return nil }
+
+func newHandler() http.Handler {
+	return httpapi.New(store.New(), fakeCompiler{}, engine.NewRegistry(), "").Handler()
+}
+
+func serve(t *testing.T, h http.Handler, method, target, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	var reader *strings.Reader
+	if body == "" {
+		reader = strings.NewReader("")
+	} else {
+		reader = strings.NewReader(body)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(method, target, reader))
+	return rec
+}
 
 func TestCreateThenEvaluate(t *testing.T) {
-	h := httpapi.New(store.New(), fakeEngine{}, "").Handler()
+	h := newHandler()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/api/v1/sage/decisions", strings.NewReader(`{"jdm":{"nodes":[]}}`))
 	req.Header.Set("X-Decision-ID", "rule")
@@ -46,28 +60,96 @@ func TestCreateThenEvaluate(t *testing.T) {
 		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
 	}
 
-	rec = httptest.NewRecorder()
-	req = httptest.NewRequest("POST", "/api/v1/sage/decisions/rule/evaluate", strings.NewReader(`{"input":{"x":1}}`))
-	h.ServeHTTP(rec, req)
+	rec = serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"x":1}}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("evaluate: %d %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"version":1`) {
+		t.Fatalf("response missing version: %s", rec.Body.String())
 	}
 }
 
 func TestEmptyListIsArray(t *testing.T) {
-	h := httpapi.New(store.New(), fakeEngine{}, "").Handler()
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/sage/decisions", nil))
+	rec := serve(t, newHandler(), "GET", "/api/v1/sage/decisions", "")
 	if !strings.Contains(rec.Body.String(), `"decisions":[]`) {
 		t.Fatalf("empty list must emit [], got %s", rec.Body.String())
 	}
 }
 
 func TestAuthRequiredWhenTokenSet(t *testing.T) {
-	h := httpapi.New(store.New(), fakeEngine{}, "secret").Handler()
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/sage/decisions", nil))
+	h := httpapi.New(store.New(), fakeCompiler{}, engine.NewRegistry(), "secret").Handler()
+	rec := serve(t, h, "GET", "/api/v1/sage/decisions", "")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("want 401, got %d", rec.Code)
+	}
+}
+
+func TestVersionActivationAndRollback(t *testing.T) {
+	h := newHandler()
+
+	mustCreate := func(body string) {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/api/v1/sage/decisions", strings.NewReader(body))
+		req.Header.Set("X-Decision-ID", "rule")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+
+	// v1 is active immediately.
+	mustCreate(`{"jdm":{"v":1}}`)
+	rec := serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"a":1}}`)
+	if !strings.Contains(rec.Body.String(), `"version":1`) {
+		t.Fatalf("want active v1, got %s", rec.Body.String())
+	}
+
+	// v2 is retained but NOT active until activate.
+	mustCreate(`{"jdm":{"v":2}}`)
+	rec = serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"a":1}}`)
+	if !strings.Contains(rec.Body.String(), `"version":1`) {
+		t.Fatalf("new version must stay inactive until activation, got %s", rec.Body.String())
+	}
+
+	rec = serve(t, h, "POST", "/api/v1/sage/decisions/rule/activate", `{"version":2}`)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":2`) {
+		t.Fatalf("activate v2: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"a":1}}`)
+	if !strings.Contains(rec.Body.String(), `"version":2`) {
+		t.Fatalf("want active v2, got %s", rec.Body.String())
+	}
+
+	// Rollback to v1.
+	rec = serve(t, h, "POST", "/api/v1/sage/decisions/rule/activate", `{"version":1}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("rollback: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"a":1}}`)
+	if !strings.Contains(rec.Body.String(), `"version":1`) {
+		t.Fatalf("rollback should serve v1, got %s", rec.Body.String())
+	}
+}
+
+func TestAuditAppendsOnlyOnNonDryRun(t *testing.T) {
+	h := newHandler()
+	req := httptest.NewRequest("POST", "/api/v1/sage/decisions", strings.NewReader(`{"jdm":{}}`))
+	req.Header.Set("X-Decision-ID", "rule")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"x":1},"dry_run":true}`)
+	serve(t, h, "POST", "/api/v1/sage/decisions/rule/evaluate", `{"input":{"x":2}}`)
+
+	rec = serve(t, h, "GET", "/api/v1/sage/evaluations", "")
+	var resp struct {
+		Evaluations []map[string]any `json:"evaluations"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Evaluations) != 1 {
+		t.Fatalf("dry-run must not audit; want 1 entry, got %d: %s", len(resp.Evaluations), rec.Body.String())
 	}
 }

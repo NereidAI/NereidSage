@@ -34,15 +34,17 @@ func main() {
 		log.Fatalf("open store: %v", err)
 	}
 	defer st.Close()
-	eng := engine.NewZenEngine()
-	defer eng.Close()
+	compiler := engine.NewZenCompiler()
+	defer compiler.Close()
+	registry := engine.NewRegistry()
+	defer registry.Close()
 
 	if os.Getenv("NEREIDSAGE_STANDALONE") == "true" {
 		addr := envOr("NEREIDSAGE_LISTEN", ":59752")
 		log.Printf("nereid-sage standalone on %s", addr)
 		srv := &http.Server{
 			Addr:              addr,
-			Handler:           httpapi.New(st, eng, token).Handler(),
+			Handler:           httpapi.New(st, compiler, registry, token).Handler(),
 			ReadHeaderTimeout: 10 * time.Second,
 		}
 		if err := srv.ListenAndServe(); err != nil {
@@ -59,7 +61,7 @@ func main() {
 	// catch-all forwards every /api/v1/sage/* request to the same
 	// net/http mux used in standalone mode; registering exact Echo
 	// paths would not match the mux's {id}/... subtrees.
-	mux := httpapi.New(st, eng, token).Handler()
+	mux := httpapi.New(st, compiler, registry, token).Handler()
 	handler := func(c echo.Context) error {
 		mux.ServeHTTP(c.Response(), c.Request())
 		return nil
