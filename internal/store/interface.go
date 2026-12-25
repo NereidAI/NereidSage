@@ -17,4 +17,8 @@ type Store interface {
 	LatestVersion(id string) (int, error)
 	Record(decisionID string, version int, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation
 	Evaluations() []Evaluation
+	// Backup returns all retained versions plus active pointers as a
+	// portable document; Restore replaces the decision set from one.
+	Backup() Backup
+	Restore(b Backup) error
 }

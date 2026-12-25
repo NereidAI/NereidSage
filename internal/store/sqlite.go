@@ -36,37 +36,6 @@ func OpenSQLite(path string) (*SQLiteStore, error) {
 	return s, nil
 }
 
-func (s *SQLiteStore) Migrate() error {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-	stmts := []string{
-		`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)`,
-		`CREATE TABLE IF NOT EXISTS decisions (
-			id TEXT NOT NULL, version INTEGER NOT NULL, status TEXT NOT NULL,
-			jdm BLOB NOT NULL, created_at TEXT NOT NULL,
-			PRIMARY KEY (id, version))`,
-		`CREATE TABLE IF NOT EXISTS active_pointers (
-			id TEXT PRIMARY KEY, version INTEGER NOT NULL)`,
-		`CREATE TABLE IF NOT EXISTS evaluations (
-			id TEXT PRIMARY KEY, decision_id TEXT NOT NULL, version INTEGER NOT NULL,
-			input_hash TEXT NOT NULL, output BLOB NOT NULL, duration_ms INTEGER NOT NULL,
-			trace BLOB, created_at TEXT NOT NULL)`,
-	}
-	for _, q := range stmts {
-		if _, err := tx.Exec(q); err != nil {
-			return err
-		}
-	}
-	_, err = tx.Exec(`INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (1, ?)`, time.Now().UTC().Format(time.RFC3339))
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
 func (s *SQLiteStore) Put(id string, jdm json.RawMessage) (Decision, error) {
 	tx, err := s.db.Begin()
 	if err != nil {
