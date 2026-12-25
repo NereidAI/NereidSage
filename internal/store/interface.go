@@ -12,6 +12,7 @@ type Store interface {
 	Activate(id string, version int) error
 	Deactivate(id string) error
 	Get(id string) (Decision, error)
+	GetVersion(id string, version int) (Decision, error)
 	List() []Decision
 	LatestVersion(id string) (int, error)
 	Record(decisionID string, version int, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation

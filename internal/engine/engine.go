@@ -25,29 +25,25 @@ type BatchInput struct {
 	Input json.RawMessage `json:"input"`
 }
 
-// DecisionEngine evaluates pre-compiled decisions. Implementations must be
-// safe for concurrent use; decisions are compiled at load time.
-type DecisionEngine interface {
-	// CreateDecision validates and compiles a JDM document under id.
-	// Replacing an existing id disposes the previous compiled decision.
-	CreateDecision(id string, jdm []byte) error
-	// Evaluate runs the compiled decision id on input.
-	Evaluate(id string, input json.RawMessage) (Result, error)
-	// EvaluateWithTrace runs the decision and returns the evaluation trace.
-	EvaluateWithTrace(id string, input json.RawMessage) (Result, error)
-	// Batch evaluates a list of (id, input) pairs in order.
-	Batch(inputs []BatchInput) ([]Result, error)
-	// DeleteDecision disposes the compiled decision id.
-	DeleteDecision(id string) error
-	// Close releases native resources.
+// ErrNotFound is returned when no active compiled decision exists for an id.
+var ErrNotFound = errors.New("decision not found")
+
+// Compiled is a validated, pre-compiled decision ready for repeated
+// evaluation. Implementations must be safe for concurrent use.
+type Compiled interface {
+	Evaluate(input json.RawMessage, trace bool) (Result, error)
+	// Close releases native resources held by this compiled decision.
+	Close()
+}
+
+// Compiler turns a JDM document into a Compiled decision. The engine is
+// the replaceable part (Zen is the first implementation).
+type Compiler interface {
+	Compile(jdm []byte) (Compiled, error)
 	Close() error
 }
 
-// ErrNotFound is returned when no compiled decision exists for an id.
-var ErrNotFound = errors.New("decision not found")
-
-// ValidateJSON reports whether data is a syntactically valid JDM document
-// for the engine; semantic validation happens at CreateDecision time.
+// ValidateJSON reports whether data is syntactically valid JSON.
 func ValidateJSON(data []byte) error {
 	if !json.Valid(data) {
 		return errors.New("malformed JDM")

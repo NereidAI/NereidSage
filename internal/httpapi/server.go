@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package httpapi implements the NereidSage management REST plane
-// (docs/design.md §4). It is transport-only: decisions live in the
-// store, evaluation lives in the engine.
+// (docs/design.md §4). It is transport-only: versions and audit live in
+// the store, compilation and atomic activation in the engine registry.
 package httpapi
 
 import (
@@ -21,14 +21,15 @@ import (
 
 // Server is the management API.
 type Server struct {
-	store  store.Store
-	engine engine.DecisionEngine
-	token  string // bearer token; empty disables auth (local dev only)
+	store    store.Store
+	compiler engine.Compiler
+	registry *engine.Registry
+	token    string // bearer token; empty disables auth (local dev only)
 }
 
 // New builds a management API server.
-func New(s store.Store, e engine.DecisionEngine, token string) *Server {
-	return &Server{store: s, engine: e, token: token}
+func New(s store.Store, c engine.Compiler, r *engine.Registry, token string) *Server {
+	return &Server{store: s, compiler: c, registry: r, token: token}
 }
 
 // Handler returns the routed HTTP handler.
@@ -61,6 +62,27 @@ func (srv *Server) auth(next http.Handler) http.Handler {
 	})
 }
 
+// publishVersion persists a new version, compiles it and retains it.
+// The first version becomes active immediately; later versions wait for
+// an explicit activate call.
+func (srv *Server) publishVersion(id string, jdm json.RawMessage) (store.Decision, int, error) {
+	d, err := srv.store.Put(id, jdm)
+	if err != nil {
+		return store.Decision{}, http.StatusInternalServerError, err
+	}
+	compiled, err := srv.compiler.Compile(jdm)
+	if err != nil {
+		return store.Decision{}, http.StatusBadRequest, err
+	}
+	srv.registry.AddVersion(id, d.Version, compiled)
+	if d.Status == store.StatusActive {
+		if err := srv.registry.Activate(id, d.Version); err != nil {
+			return store.Decision{}, http.StatusInternalServerError, err
+		}
+	}
+	return d, http.StatusOK, nil
+}
+
 func (srv *Server) createDecision(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		JDM json.RawMessage `json:"jdm"`
@@ -73,13 +95,9 @@ func (srv *Server) createDecision(w http.ResponseWriter, r *http.Request) {
 	if id == "" {
 		id = fmt.Sprintf("decision-%d", time.Now().UnixNano())
 	}
-	if err := srv.engine.CreateDecision(id, body.JDM); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	d, err := srv.store.Put(id, body.JDM)
+	d, status, err := srv.publishVersion(id, body.JDM)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeError(w, status, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusCreated, d)
@@ -94,13 +112,9 @@ func (srv *Server) replaceDecision(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "jdm is required")
 		return
 	}
-	if err := srv.engine.CreateDecision(id, body.JDM); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	d, err := srv.store.Put(id, body.JDM)
+	d, status, err := srv.publishVersion(id, body.JDM)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeError(w, status, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, d)
@@ -124,11 +138,12 @@ func (srv *Server) getDecision(w http.ResponseWriter, r *http.Request) {
 }
 
 func (srv *Server) deleteDecision(w http.ResponseWriter, r *http.Request) {
-	// Soft delete: status disabled, audit kept.
-	if err := srv.store.Deactivate(r.PathValue("id")); err != nil {
+	id := r.PathValue("id")
+	if err := srv.store.Deactivate(id); err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
+	srv.registry.Deactivate(id)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -150,15 +165,50 @@ func (srv *Server) activateDecision(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	// After a restart the registry is empty: recompile the requested
+	// version from the persisted JDM.
+	if _, ok := srv.registry.ActiveVersion(id); !ok {
+		d, err := srv.store.GetVersion(id, body.Version)
+		if err != nil {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		compiled, err := srv.compiler.Compile(d.JDM)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		srv.registry.AddVersion(id, body.Version, compiled)
+	}
+	if err := srv.registry.Activate(id, body.Version); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"id": id, "version": body.Version, "status": "active"})
 }
 
 func (srv *Server) deactivateDecision(w http.ResponseWriter, r *http.Request) {
-	if err := srv.store.Deactivate(r.PathValue("id")); err != nil {
+	id := r.PathValue("id")
+	if err := srv.store.Deactivate(id); err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": r.PathValue("id"), "status": "disabled"})
+	srv.registry.Deactivate(id)
+	writeJSON(w, http.StatusOK, map[string]any{"id": id, "status": "disabled"})
+}
+
+// ensureActive compiles the persisted active version into the registry
+// when the in-memory snapshot lost it (process restart).
+func (srv *Server) ensureActive(id string, d store.Decision) error {
+	if v, ok := srv.registry.ActiveVersion(id); ok && v == d.Version {
+		return nil
+	}
+	compiled, err := srv.compiler.Compile(d.JDM)
+	if err != nil {
+		return err
+	}
+	srv.registry.AddVersion(id, d.Version, compiled)
+	return srv.registry.Activate(id, d.Version)
 }
 
 func (srv *Server) evaluateDecision(w http.ResponseWriter, r *http.Request) {
@@ -166,6 +216,7 @@ func (srv *Server) evaluateDecision(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Input  json.RawMessage `json:"input"`
 		DryRun bool            `json:"dry_run"`
+		Trace  bool            `json:"trace"`
 	}
 	if err := decodeJSON(r, &body); err != nil || body.Input == nil {
 		writeError(w, http.StatusBadRequest, "input is required")
@@ -176,23 +227,24 @@ func (srv *Server) evaluateDecision(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	// Compile on demand if the engine cache lost the decision.
-	if _, err := srv.engine.Evaluate(id, body.Input); errors.Is(err, engine.ErrNotFound) {
-		if cerr := srv.engine.CreateDecision(id, d.JDM); cerr != nil {
-			writeError(w, http.StatusInternalServerError, cerr.Error())
-			return
-		}
+	if err := srv.ensureActive(id, d); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
 	}
 	start := time.Now()
-	res, err := srv.engine.Evaluate(id, body.Input)
+	res, err := srv.registry.Evaluate(id, body.Input, body.Trace)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if !body.DryRun {
-		srv.store.Record(id, d.Version, body.Input, res.Output, time.Since(start).Milliseconds(), nil)
+		srv.store.Record(id, d.Version, body.Input, res.Output, time.Since(start).Milliseconds(), res.Trace)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": id, "version": d.Version, "output": res.Output})
+	resp := map[string]any{"id": id, "version": d.Version, "output": res.Output}
+	if body.Trace && res.Trace != nil {
+		resp["trace"] = res.Trace
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (srv *Server) listEvaluations(w http.ResponseWriter, _ *http.Request) {
