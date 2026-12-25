@@ -105,6 +105,26 @@ func (r *Registry) Evaluate(id string, input json.RawMessage, trace bool) (Resul
 	return e.compiled.Evaluate(input, trace)
 }
 
+// HasVersion reports whether a compiled (id, version) is retained.
+func (r *Registry) HasVersion(id string, version int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, ok := r.versions[id][version]
+	return ok
+}
+
+// EvaluateVersion runs a specific retained compiled version, used when a
+// binding pins decision_version > 0.
+func (r *Registry) EvaluateVersion(id string, version int, input json.RawMessage, trace bool) (Result, error) {
+	r.mu.Lock()
+	c, ok := r.versions[id][version]
+	r.mu.Unlock()
+	if !ok {
+		return Result{}, ErrNotFound
+	}
+	return c.Evaluate(input, trace)
+}
+
 // Batch evaluates each (id, input) pair in order against the current
 // snapshot.
 func (r *Registry) Batch(inputs []BatchInput, trace bool) ([]Result, error) {

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NereidAI/NereidSage/internal/binding"
 	"github.com/NereidAI/NereidSage/internal/engine"
 	"github.com/NereidAI/NereidSage/internal/httpapi"
 	"github.com/NereidAI/NereidSage/internal/store"
@@ -34,7 +35,7 @@ func (fakeCompiler) Compile(jdm []byte) (engine.Compiled, error) {
 func (fakeCompiler) Close() error { return nil }
 
 func newHandler() http.Handler {
-	return httpapi.New(store.New(), fakeCompiler{}, engine.NewRegistry(), "").Handler()
+	return httpapi.New(store.New(), binding.NewMemoryStore(), fakeCompiler{}, engine.NewRegistry(), "").Handler()
 }
 
 func serve(t *testing.T, h http.Handler, method, target, body string) *httptest.ResponseRecorder {
@@ -77,7 +78,7 @@ func TestEmptyListIsArray(t *testing.T) {
 }
 
 func TestAuthRequiredWhenTokenSet(t *testing.T) {
-	h := httpapi.New(store.New(), fakeCompiler{}, engine.NewRegistry(), "secret").Handler()
+	h := httpapi.New(store.New(), binding.NewMemoryStore(), fakeCompiler{}, engine.NewRegistry(), "secret").Handler()
 	rec := serve(t, h, "GET", "/api/v1/sage/decisions", "")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("want 401, got %d", rec.Code)
@@ -146,7 +147,7 @@ func (badCompiler) Close() error { return nil }
 
 func TestBackupExportThenRestore(t *testing.T) {
 	srcStore := store.New()
-	h1 := httpapi.New(srcStore, fakeCompiler{}, engine.NewRegistry(), "").Handler()
+	h1 := httpapi.New(srcStore, binding.NewMemoryStore(), fakeCompiler{}, engine.NewRegistry(), "").Handler()
 
 	create := func(h http.Handler, id, body string) {
 		t.Helper()
@@ -180,7 +181,7 @@ func TestBackupExportThenRestore(t *testing.T) {
 	// Restore into a fresh service.
 	dstStore := store.New()
 	dstReg := engine.NewRegistry()
-	h2 := httpapi.New(dstStore, fakeCompiler{}, dstReg, "").Handler()
+	h2 := httpapi.New(dstStore, binding.NewMemoryStore(), fakeCompiler{}, dstReg, "").Handler()
 
 	if rec := serve(t, h2, "POST", "/api/v1/sage/backup/restore", string(backup)); rec.Code != http.StatusBadRequest {
 		t.Fatalf("restore without confirm must be 400, got %d", rec.Code)
@@ -212,7 +213,7 @@ func TestBackupExportThenRestore(t *testing.T) {
 	}
 
 	// Compile pre-flight failure must not touch the target store.
-	h3 := httpapi.New(store.New(), badCompiler{}, engine.NewRegistry(), "").Handler()
+	h3 := httpapi.New(store.New(), binding.NewMemoryStore(), badCompiler{}, engine.NewRegistry(), "").Handler()
 	bad := `{"format":"nereidsage-decisions","format_version":1,"decisions":[{"id":"x","version":1,"status":"active","jdm":{"bad":true}}],"active":{"x":1}}`
 	rec = serve(t, h3, "POST", "/api/v1/sage/backup/restore?confirm=true", bad)
 	if rec.Code != http.StatusBadRequest {
@@ -221,6 +222,59 @@ func TestBackupExportThenRestore(t *testing.T) {
 	rec = serve(t, h3, "GET", "/api/v1/sage/decisions", "")
 	if !strings.Contains(rec.Body.String(), `"decisions":[]`) {
 		t.Fatalf("failed pre-flight must leave store empty, got %s", rec.Body.String())
+	}
+}
+
+func TestBindingCRUDLifecycle(t *testing.T) {
+	bs := binding.NewMemoryStore()
+	h := httpapi.New(store.New(), bs, fakeCompiler{}, engine.NewRegistry(), "").Handler()
+
+	rec := serve(t, h, "GET", "/api/v1/sage/bindings", "")
+	if !strings.Contains(rec.Body.String(), `"bindings":[]`) {
+		t.Fatalf("empty bindings must emit [], got %s", rec.Body.String())
+	}
+	rec = serve(t, h, "GET", "/api/v1/sage/action-runs", "")
+	if !strings.Contains(rec.Body.String(), `"action_runs":[]`) {
+		t.Fatalf("empty action-runs must emit [], got %s", rec.Body.String())
+	}
+
+	doc := `{"id":"b1","enabled":true,"decision_id":"rule","match":{"device_name":"d1"},"actions":[{"type":"publish","topic":"sage/t"}]}`
+	rec = serve(t, h, "POST", "/api/v1/sage/bindings", doc)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create binding: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = serve(t, h, "POST", "/api/v1/sage/bindings", doc)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("duplicate binding want 409, got %d", rec.Code)
+	}
+
+	bad := `{"id":"bx","decision_id":"rule","match":{},"actions":[]}`
+	rec = serve(t, h, "POST", "/api/v1/sage/bindings", bad)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "at least one") {
+		t.Fatalf("wildcard binding want 400, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = serve(t, h, "GET", "/api/v1/sage/bindings/b1", "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"topic":"sage/t"`) {
+		t.Fatalf("get binding: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = serve(t, h, "POST", "/api/v1/sage/bindings/b1/disable", "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"enabled":false`) {
+		t.Fatalf("disable: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = serve(t, h, "POST", "/api/v1/sage/bindings/missing/enable", "")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("enable missing want 404, got %d", rec.Code)
+	}
+
+	rec = serve(t, h, "DELETE", "/api/v1/sage/bindings/b1", "")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("delete want 204, got %d %s", rec.Code, rec.Body.String())
+	}
+	rec = serve(t, h, "GET", "/api/v1/sage/bindings/b1", "")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("get after delete want 404, got %d", rec.Code)
 	}
 }
 
