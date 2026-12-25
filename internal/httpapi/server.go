@@ -44,6 +44,8 @@ func (srv *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/sage/decisions/{id}/deactivate", srv.deactivateDecision)
 	mux.HandleFunc("POST /api/v1/sage/decisions/{id}/evaluate", srv.evaluateDecision)
 	mux.HandleFunc("GET /api/v1/sage/evaluations", srv.listEvaluations)
+	mux.HandleFunc("GET /api/v1/sage/backup", srv.exportBackup)
+	mux.HandleFunc("POST /api/v1/sage/backup/restore", srv.restoreBackup)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 	})
@@ -249,6 +251,76 @@ func (srv *Server) evaluateDecision(w http.ResponseWriter, r *http.Request) {
 
 func (srv *Server) listEvaluations(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"evaluations": srv.store.Evaluations()})
+}
+
+func (srv *Server) exportBackup(w http.ResponseWriter, _ *http.Request) {
+	b := srv.store.Backup()
+	filename := fmt.Sprintf("nereidsage-backup-%s.json", time.Now().UTC().Format("20060102T150405Z"))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
+	writeJSON(w, http.StatusOK, b)
+}
+
+// compiledVersion is a pre-flight compilation result for restore.
+type compiledVersion struct {
+	id      string
+	version int
+	c       engine.Compiled
+}
+
+func (srv *Server) restoreBackup(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("confirm") != "true" {
+		writeError(w, http.StatusBadRequest, "restore replaces the whole decision set; repeat with ?confirm=true")
+		return
+	}
+	var b store.Backup
+	if err := decodeJSON(r, &b); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid backup document: "+err.Error())
+		return
+	}
+	if err := b.Validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	// Compile every version before touching the store, so a bad JDM
+	// leaves the running service untouched.
+	built := make([]compiledVersion, 0, len(b.Decisions))
+	for _, d := range b.Decisions {
+		c, err := srv.compiler.Compile(d.JDM)
+		if err != nil {
+			for _, cv := range built {
+				cv.c.Close()
+			}
+			writeError(w, http.StatusBadRequest,
+				fmt.Sprintf("decision %q v%d does not compile: %v", d.ID, d.Version, err))
+			return
+		}
+		built = append(built, compiledVersion{id: d.ID, version: d.Version, c: c})
+	}
+
+	if err := srv.store.Restore(b); err != nil {
+		for _, cv := range built {
+			cv.c.Close()
+		}
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	// Rebuild the compiled registry to match the restored state.
+	srv.registry.Reset()
+	for _, cv := range built {
+		srv.registry.AddVersion(cv.id, cv.version, cv.c)
+	}
+	for id, v := range b.Active {
+		if err := srv.registry.Activate(id, v); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"restored": len(b.Decisions),
+		"active":   len(b.Active),
+	})
 }
 
 func decodeJSON(r *http.Request, v any) error {

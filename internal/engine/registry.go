@@ -119,6 +119,22 @@ func (r *Registry) Batch(inputs []BatchInput, trace bool) ([]Result, error) {
 	return out, nil
 }
 
+// Reset closes every retained compiled decision and clears the active
+// snapshot. It is used before rebuilding the registry from a restored
+// backup.
+func (r *Registry) Reset() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, vs := range r.versions {
+		for _, c := range vs {
+			c.Close()
+		}
+	}
+	r.versions = make(map[string]map[int]Compiled)
+	empty := snapshot{}
+	r.active.Store(&empty)
+}
+
 // Close releases every retained compiled decision.
 func (r *Registry) Close() {
 	r.mu.Lock()
