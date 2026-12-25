@@ -1,0 +1,33 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+# Minimal local bootstrap configuration. The shared/common service
+# configuration is loaded from core-keeper; EDGEX_OVERWRITE_CONFIG=true
+# seeds these values on first boot.
+
+Writable:
+  LogLevel: "INFO"
+
+Service:
+  Host: localhost
+  Port: 59752
+  StartupMsg: "NereidSage Application Service has started"
+
+HttpServer:
+  Protocol: "http"
+
+Clients:
+  core-data:
+    Protocol: "http"
+    Host: localhost
+    Port: 59880
+  core-command:
+    UseMessageBus: true
+
+MessageBus:
+  Disabled: false
+  Optional:
+    ClientId: "nereid-sage"
+
+Trigger:
+  PublishTopic: ""

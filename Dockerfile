@@ -40,6 +40,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /out/nereid-sage /app/nereid-sage
+COPY res /app/res
 RUN mkdir -p /app/data && chown 1000:1000 /app/data
 USER 1000
 EXPOSE 59752
