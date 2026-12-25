@@ -15,9 +15,12 @@
 [![GHCR image](https://img.shields.io/badge/GHCR-image-2496ED?logo=docker&logoColor=white)](https://github.com/NereidAI/NereidSage/pkgs/container/nereidsage)
 [![EdgeX Foundry](https://img.shields.io/badge/EdgeX-4.0-blue.svg)](https://www.edgexfoundry.org/)
 
-> **Status: Phase 0 skeleton implemented** — EdgeX 4.0.2 App Service,
-> Zen Engine (zen-go v2.1.2) behind a `DecisionEngine` interface,
-> management REST plane on embedded SQLite, amd64/arm64 images.
+> **Status: Phases 0–2 implemented** — EdgeX 4.0.2 App Service,
+> Zen Engine (zen-go v2.1.2) behind a compiler interface, versioned
+> decision registry with activation/rollback, trigger bindings with
+> publish/HTTP/command actions, management REST plane on embedded
+> SQLite, amd64/arm64 images. Kubernetes deployment uses the Helm chart
+> under [`deploy/helm/nereidsage`](deploy/helm/nereidsage).
 
 NereidSage is an EdgeX 4.0 **Go App Service** that embeds the
 [Zen Engine](https://github.com/gorules/zen) (GoRules, Rust core, JSON
@@ -44,8 +47,11 @@ In one sentence:
 
 1. [`CONTRIBUTING.md`](CONTRIBUTING.md) — build, test, and commit
    conventions.
-2. [`docker-compose.yaml`](docker-compose.yaml) — run the service
-   against an EdgeX 4.0.2 network.
+2. [`deploy/helm/nereidsage`](deploy/helm/nereidsage) — Kubernetes/k3s
+   deployment (single replica; EdgeX must already be installed).
+3. [`deploy/compose/docker-compose.yaml`](deploy/compose/docker-compose.yaml)
+   — single-host Compose run against an EdgeX 4.0.2 network; testing/demo
+   only, not a hardened production path.
 
 ## License
 
