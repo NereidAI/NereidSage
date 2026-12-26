@@ -15,10 +15,12 @@
 [![GHCR image](https://img.shields.io/badge/GHCR-image-2496ED?logo=docker&logoColor=white)](https://github.com/NereidAI/NereidSage/pkgs/container/nereidsage)
 [![EdgeX Foundry](https://img.shields.io/badge/EdgeX-4.0-blue.svg)](https://www.edgexfoundry.org/)
 
-> **Status: Phase 0 skeleton implemented** — EdgeX 4.0.2 App Service,
-> Zen Engine (zen-go v2.1.2) behind a `DecisionEngine` interface,
-> management REST plane on PostgreSQL (CNPG on cloud, single-instance
-> on edge), amd64/arm64 images.
+> **Status: Phases 0–2 implemented** — EdgeX 4.0.2 App Service,
+> Zen Engine (zen-go v2.1.2) behind a compiler interface, versioned
+> decision registry with activation/rollback, trigger bindings with
+> publish/HTTP/command actions, dual-instance cloud (`plan-gate`) /
+> edge (`step-gate`) gates, management REST plane on PostgreSQL
+> (CNPG on cloud, single-instance on edge), amd64/arm64 images.
 
 NereidSage is an EdgeX 4.0 **Go App Service** that embeds the
 [Zen Engine](https://github.com/gorules/zen) (GoRules, Rust core, JSON
@@ -39,14 +41,18 @@ In one sentence:
 | EdgeX App Service (Go, `app-functions-sdk-go`) evaluating Zen JDM decisions on EdgeX events | Stream processing, windows, aggregations, SQL — Zen is a decision engine, not eKuiper (see design §2) |
 | Rule management inside EdgeX: REST CRUD, versioning, validation, hot reload, test/dry-run, audit | A generic EdgeX plugin registry — EdgeX has none; management lives in this service |
 | Actions on a decision result: publish events, device commands, HTTP, agent invocation | Business logic in `NereidEdge` / `NereidAgent` — those stay separate products |
-| MCP server exposing decisions as tools, so agents can query rules | LLM safety decisions — emergency stop and safety interlocks stay deterministic, outside the model |
+| No MCP server in this repo: MCP tools (`evaluate_decision`, `list_decisions`, `get_decision`) live in `NereidAgent` | LLM safety decisions — emergency stop and safety interlocks stay deterministic, outside the model |
 
 ## Where to start
 
 1. [`CONTRIBUTING.md`](CONTRIBUTING.md) — build, test, and commit
    conventions.
-2. [`docker-compose.yaml`](docker-compose.yaml) — run the service
-   against an EdgeX 4.0.2 network.
+2. [`docs/sage-dual-instance.md`](docs/sage-dual-instance.md) — cloud
+   (`plan-gate`, CNPG) + edge (`step-gate`, single PostgreSQL) operating
+   model and sync flow.
+3. [`deploy/compose/docker-compose.standalone.yaml`](deploy/compose/docker-compose.standalone.yaml)
+   — standalone cloud gate with a PostgreSQL sidecar (set
+   `NEREIDSAGE_API_TOKEN` and `NEREIDSAGE_DATABASE_URL` first).
 
 ## License
 
