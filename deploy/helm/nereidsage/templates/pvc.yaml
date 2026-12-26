@@ -1,0 +1,21 @@
+{{- /*
+Copyright (C) 2026 NereidAI
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+{{- if and (eq .Values.persistence.type "pvc") (not .Values.persistence.existingClaim) -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "nereidsage.fullname" . }}
+  labels:
+{{ include "nereidsage.labels" . | indent 4 }}
+spec:
+  accessModes:
+{{ toYaml .Values.persistence.accessModes | indent 4 }}
+  {{- with .Values.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size | quote }}
+{{- end }}

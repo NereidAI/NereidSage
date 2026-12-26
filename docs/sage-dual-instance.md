@@ -35,6 +35,10 @@ Verified 2026-12-26: a standalone instance on a free port accepted
 hit port 59752 actually reached a pre-existing EdgeX-mode instance;
 the standalone verification was re-run on a separate port.
 
+Standalone deployment: `deploy/compose/docker-compose.standalone.yaml`
+(persistent named volume `nereid-sage-standalone-data`, required
+`NEREIDSAGE_API_TOKEN`, no keeper dependency).
+
 ## 3. Decisions
 
 Two decisions, authored once, deployed to both instances:
@@ -44,19 +48,41 @@ Two decisions, authored once, deployed to both instances:
 | `plan-gate` | Pilot (cloud instance) | Whole Plan envelope | `result`: `allow` / `deny` / `confirm_required` |
 | `step-gate` | Agent (edge instance) | `{plan_id, device_id, function, args}` per write step | Same three-valued `result` |
 
-The verdict shape is the decision's `output` field. Sage returns the
-JDM output as-is; it does **not** validate that `result` is one of
-the three values. A verdict without a valid `result` is treated as a
-failure and fails closed **by the caller** (Pilot/Agent), not by
-Sage. Decision identity is recorded as `decision_id + version`;
-the Plan envelope records the cloud verdict, and the edge records
-its own per-step verdict in the audit trail.
+Both decisions are defined as Zen JDM function nodes in
+`internal/engine/testdata/{plan-gate,step-gate}.json`, with golden
+tests in `internal/engine/gates_test.go`.
 
-**Limitation (as of 2026-12-26):** `POST .../evaluate` evaluates the
-*active* version only. `Registry.EvaluateVersion` exists internally,
-but the REST API does not yet accept a pinned version. Callers that
-need a pinned version must activate it first; a `?version=` evaluate
-parameter is still to be added (see §6).
+### `plan-gate` rules (input: `{max_steps, steps: [{op}]}`)
+
+| Condition | `result` |
+|---|---|
+| `max_steps` missing/not a number, `steps` missing/not an array, any step without a string `op`, or an `op` other than `read`/`write` | `deny` |
+| `max_steps > 3` | `deny` |
+| Any step is `write` | `confirm_required` |
+| Otherwise | `allow` |
+
+### `step-gate` rules (input: `{plan_id, device_id, function, args, known_devices}`)
+
+| Condition | `result` |
+|---|---|
+| `plan_id` missing/empty, `device_id` missing/empty, `function` missing/empty, or `known_devices` missing/not an array | `deny` |
+| `device_id` not in `known_devices` | `deny` |
+| `function` starts with `write` or `set` (case-insensitive) | `confirm_required` |
+| `function` starts with `get` or `read` | `allow` |
+| Any other `function` | `deny` |
+
+Fail-closed everywhere: unrecognized input, unknown device or
+unknown function yields `deny`; neither gate ever defaults to
+`allow`. Sage returns the JDM output as-is; it does not validate
+that `result` is one of the three values — a verdict without a
+valid `result` is treated as a failure by the caller (Pilot/Agent).
+
+**Limitation (as of 2026-12-26):** `POST .../evaluate` evaluates
+the *active* version only. `Registry.EvaluateVersion` exists
+internally, but the REST API does not yet accept a pinned
+version. Callers that need a pinned version must activate it
+first; a `?version=` evaluate parameter is still to be added
+(see §6).
 
 ## 4. Sync
 
@@ -71,10 +97,11 @@ POST /api/v1/sage/backup/restore?confirm=true
 Restore is a **whole-set replace** (the current decision set is
 replaced, not merged) and requires `?confirm=true`. The backup
 document carries all decision versions plus the `active` map; the
-audit log is excluded. There is no automatic push yet. Until a sync
-script lands, edge instances may lag; expired or missing versions
-must force re-evaluation and block writes (fail closed, enforced by
-the caller).
+audit log is excluded. `deploy/scripts/sync-cloud-to-edge.sh`
+automates the flow: it fetches the cloud backup, validates
+expected decision ids + minimum versions (aborts fail-closed on
+missing/stale versions), restores to the edge, then verifies each
+decision is active at the expected version.
 
 ## 5. Wiring
 
@@ -89,13 +116,6 @@ the caller).
 
 ## 6. Still to be authored
 
-- [ ] `plan-gate` and `step-gate` JDM decision tables returning
-      `result` in `allow | deny | confirm_required`.
 - [ ] `?version=` pinned evaluation on the REST API (see §3).
-- [ ] Cloud deployment unit for the standalone instance
-      (persistent SQLite volume, token secret). The Helm chart
-      currently covers the EdgeX mode only.
-- [ ] Backup/restore sync script (cloud -> edge), with version
-      reporting per instance.
 - [ ] Joint smoke: Pilot -> cloud `plan-gate` -> Link ->
       Agent -> edge `step-gate`, with audit parity on one `plan_id`.

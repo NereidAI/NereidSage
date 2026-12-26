@@ -1,0 +1,46 @@
+{
+  "nodes": [
+    {
+      "id": "115975ef-2f43-4e22-b553-0da6f4cc7f68",
+      "type": "inputNode",
+      "position": {
+        "x": 180,
+        "y": 240
+      },
+      "name": "Request"
+    },
+    {
+      "id": "138b3b11-ff46-450f-9704-3f3c712067b2",
+      "type": "functionNode",
+      "position": {
+        "x": 470,
+        "y": 240
+      },
+      "name": "plan-gate",
+      "content": "/**\n * plan-gate: cloud gate for a whole Plan envelope.\n * Input: { max_steps: number, steps: [{ op: \"read\" | \"write\" }] }\n * Output: { result: \"allow\" | \"deny\" | \"confirm_required\" }\n * Fail-closed: unrecognized input or step shape -> deny.\n */\nconst handler = (input) => {\n  const deny = { result: \"deny\" };\n  if (!input || typeof input !== \"object\" || Array.isArray(input)) return deny;\n  if (typeof input.max_steps !== \"number\" || !Array.isArray(input.steps)) return deny;\n  for (const step of input.steps) {\n    if (!step || typeof step !== \"object\" || typeof step.op !== \"string\") return deny;\n    if (step.op !== \"read\" && step.op !== \"write\") return deny;\n  }\n  if (input.max_steps > 3) return deny;\n  if (input.steps.some((s) => s.op === \"write\")) return { result: \"confirm_required\" };\n  return { result: \"allow\" };\n};"
+    },
+    {
+      "id": "db8797b1-bcc1-4fbf-a5d8-e7d43a181d5e",
+      "type": "outputNode",
+      "position": {
+        "x": 780,
+        "y": 240
+      },
+      "name": "Response"
+    }
+  ],
+  "edges": [
+    {
+      "id": "05740fa7-3755-4756-b85e-bc1af2f6773b",
+      "sourceId": "115975ef-2f43-4e22-b553-0da6f4cc7f68",
+      "type": "edge",
+      "targetId": "138b3b11-ff46-450f-9704-3f3c712067b2"
+    },
+    {
+      "id": "5d89c1d6-e894-4e8a-bd13-221d43a181d5e",
+      "sourceId": "138b3b11-ff46-450f-9704-3f3c712067b2",
+      "type": "edge",
+      "targetId": "db8797b1-bcc1-4fbf-a5d8-e7d43a181d5e"
+    }
+  ]
+}
