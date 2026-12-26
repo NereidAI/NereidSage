@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS decisions (
     id         TEXT NOT NULL,
     version    INTEGER NOT NULL,
     status     TEXT NOT NULL,
-    jdm        BLOB NOT NULL,
+    jdm        BYTEA NOT NULL,
     created_at TEXT NOT NULL,
     PRIMARY KEY (id, version)
 );
@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS evaluations (
     decision_id TEXT NOT NULL,
     version     INTEGER NOT NULL,
     input_hash  TEXT NOT NULL,
-    output      BLOB NOT NULL,
+    output      BYTEA NOT NULL,
     duration_ms INTEGER NOT NULL,
-    trace       BLOB,
+    trace       BYTEA,
     created_at  TEXT NOT NULL
 );

@@ -17,7 +17,8 @@
 
 > **Status: Phase 0 skeleton implemented** — EdgeX 4.0.2 App Service,
 > Zen Engine (zen-go v2.1.2) behind a `DecisionEngine` interface,
-> management REST plane on embedded SQLite, amd64/arm64 images.
+> management REST plane on PostgreSQL (CNPG on cloud, single-instance
+> on edge), amd64/arm64 images.
 
 NereidSage is an EdgeX 4.0 **Go App Service** that embeds the
 [Zen Engine](https://github.com/gorules/zen) (GoRules, Rust core, JSON

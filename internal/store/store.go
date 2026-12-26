@@ -3,7 +3,7 @@
 
 // Package store holds decision definitions, versions and the evaluation
 // audit log. The in-memory implementation backs Phase 0/1 development;
-// persistence (embedded SQLite) is layered behind the same API in a
+// persistence (PostgreSQL) is layered behind the same API in a
 // later phase. Mutations are versioned: the active version is a pointer,
 // never a mutation of the decision body.
 package store

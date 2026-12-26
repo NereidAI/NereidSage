@@ -13,23 +13,23 @@ import (
 	"github.com/NereidAI/NereidSage/internal/binding"
 )
 
-// SQLiteBindingStore implements binding.Store over the same database as
-// SQLiteStore. It is a separate type because the decision store already
+// PostgresBindingStore implements binding.Store over the same database as
+// PostgresStore. It is a separate type because the decision store already
 // owns Get/List with different element types.
-type SQLiteBindingStore struct {
+type PostgresBindingStore struct {
 	db *sql.DB
 }
 
 // Compile-time assertion.
-var _ binding.Store = (*SQLiteBindingStore)(nil)
+var _ binding.Store = (*PostgresBindingStore)(nil)
 
-// NewSQLiteBindingStore wraps a *sql.DB (use SQLiteStore.DB()).
-func NewSQLiteBindingStore(db *sql.DB) *SQLiteBindingStore {
-	return &SQLiteBindingStore{db: db}
+// NewPostgresBindingStore wraps a *sql.DB (use PostgresStore.DB()).
+func NewPostgresBindingStore(db *sql.DB) *PostgresBindingStore {
+	return &PostgresBindingStore{db: db}
 }
 
 // Create stores a new binding; duplicate ids return binding.ErrExists.
-func (s *SQLiteBindingStore) Create(b binding.Binding) (binding.Binding, error) {
+func (s *PostgresBindingStore) Create(b binding.Binding) (binding.Binding, error) {
 	now := time.Now().UTC()
 	b.CreatedAt, b.UpdatedAt = now, now
 	cfg, err := json.Marshal(b)
@@ -37,7 +37,7 @@ func (s *SQLiteBindingStore) Create(b binding.Binding) (binding.Binding, error) 
 		return binding.Binding{}, err
 	}
 	_, err = s.db.Exec(
-		`INSERT INTO bindings (id, enabled, decision_id, config, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO bindings (id, enabled, decision_id, config, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)`,
 		b.ID, b.Enabled, b.DecisionID, cfg,
 		b.CreatedAt.Format(time.RFC3339), b.UpdatedAt.Format(time.RFC3339))
 	if err != nil {
@@ -50,7 +50,7 @@ func (s *SQLiteBindingStore) Create(b binding.Binding) (binding.Binding, error) 
 }
 
 // Replace fully replaces an existing binding.
-func (s *SQLiteBindingStore) Replace(b binding.Binding) (binding.Binding, error) {
+func (s *PostgresBindingStore) Replace(b binding.Binding) (binding.Binding, error) {
 	old, err := s.Get(b.ID)
 	if err != nil {
 		return binding.Binding{}, err
@@ -62,7 +62,7 @@ func (s *SQLiteBindingStore) Replace(b binding.Binding) (binding.Binding, error)
 		return binding.Binding{}, err
 	}
 	res, err := s.db.Exec(
-		`UPDATE bindings SET enabled = ?, decision_id = ?, config = ?, updated_at = ? WHERE id = ?`,
+		`UPDATE bindings SET enabled = $1, decision_id = $2, config = $3, updated_at = $4 WHERE id = $5`,
 		b.Enabled, b.DecisionID, cfg, b.UpdatedAt.Format(time.RFC3339), b.ID)
 	if err != nil {
 		return binding.Binding{}, err
@@ -74,11 +74,11 @@ func (s *SQLiteBindingStore) Replace(b binding.Binding) (binding.Binding, error)
 }
 
 // Get reads one binding.
-func (s *SQLiteBindingStore) Get(id string) (binding.Binding, error) {
+func (s *PostgresBindingStore) Get(id string) (binding.Binding, error) {
 	var cfg []byte
 	var created, updated string
 	err := s.db.QueryRow(
-		`SELECT config, created_at, updated_at FROM bindings WHERE id = ?`, id).
+		`SELECT config, created_at, updated_at FROM bindings WHERE id = $1`, id).
 		Scan(&cfg, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return binding.Binding{}, fmt.Errorf("%w: %s", binding.ErrNotFound, id)
@@ -96,7 +96,7 @@ func (s *SQLiteBindingStore) Get(id string) (binding.Binding, error) {
 }
 
 // List returns all bindings sorted by id; never nil.
-func (s *SQLiteBindingStore) List() []binding.Binding {
+func (s *PostgresBindingStore) List() []binding.Binding {
 	rows, err := s.db.Query(`SELECT config FROM bindings ORDER BY id`)
 	if err != nil {
 		return []binding.Binding{}
@@ -117,8 +117,8 @@ func (s *SQLiteBindingStore) List() []binding.Binding {
 }
 
 // Delete removes a binding; action_runs are retained for audit.
-func (s *SQLiteBindingStore) Delete(id string) error {
-	res, err := s.db.Exec(`DELETE FROM bindings WHERE id = ?`, id)
+func (s *PostgresBindingStore) Delete(id string) error {
+	res, err := s.db.Exec(`DELETE FROM bindings WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func (s *SQLiteBindingStore) Delete(id string) error {
 }
 
 // SetEnabled toggles the flag without replacing the config.
-func (s *SQLiteBindingStore) SetEnabled(id string, enabled bool) (binding.Binding, error) {
+func (s *PostgresBindingStore) SetEnabled(id string, enabled bool) (binding.Binding, error) {
 	b, err := s.Get(id)
 	if err != nil {
 		return binding.Binding{}, err
@@ -140,7 +140,7 @@ func (s *SQLiteBindingStore) SetEnabled(id string, enabled bool) (binding.Bindin
 	if err != nil {
 		return binding.Binding{}, err
 	}
-	if _, err := s.db.Exec(`UPDATE bindings SET enabled = ?, config = ?, updated_at = ? WHERE id = ?`,
+	if _, err := s.db.Exec(`UPDATE bindings SET enabled = $1, config = $2, updated_at = $3 WHERE id = $4`,
 		enabled, cfg, b.UpdatedAt.Format(time.RFC3339), id); err != nil {
 		return binding.Binding{}, err
 	}
@@ -148,7 +148,7 @@ func (s *SQLiteBindingStore) SetEnabled(id string, enabled bool) (binding.Bindin
 }
 
 // RecordActionRun appends an action audit row.
-func (s *SQLiteBindingStore) RecordActionRun(r binding.ActionRun) binding.ActionRun {
+func (s *PostgresBindingStore) RecordActionRun(r binding.ActionRun) binding.ActionRun {
 	if r.ID == "" {
 		r.ID = fmt.Sprintf("run-%d", time.Now().UnixNano())
 	}
@@ -157,14 +157,14 @@ func (s *SQLiteBindingStore) RecordActionRun(r binding.ActionRun) binding.Action
 	}
 	_, _ = s.db.Exec(
 		`INSERT INTO action_runs (id, binding_id, evaluation_id, action_type, status, detail, duration_ms, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		r.ID, r.BindingID, r.EvaluationID, r.ActionType, r.Status, r.Detail, r.DurationMs,
 		r.CreatedAt.Format(time.RFC3339))
 	return r
 }
 
 // ActionRuns returns the audit log newest first; never nil.
-func (s *SQLiteBindingStore) ActionRuns() []binding.ActionRun {
+func (s *PostgresBindingStore) ActionRuns() []binding.ActionRun {
 	rows, err := s.db.Query(
 		`SELECT id, binding_id, evaluation_id, action_type, status, detail, duration_ms, created_at
 		 FROM action_runs ORDER BY created_at DESC, id DESC`)
