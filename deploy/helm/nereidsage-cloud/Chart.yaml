@@ -1,0 +1,28 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: v2
+name: nereidsage-cloud
+description: |
+  NereidSage cloud gate: the standalone (NEREIDSAGE_STANDALONE=true)
+  instance used by NereidPilot for whole-Plan evaluation. Plain HTTP
+  management API, embedded SQLite on a single-replica PVC, no EdgeX
+  keeper, no message bus. This chart does not install EdgeX; the
+  edge instance remains the EdgeX App Service chart.
+type: application
+# Tracked sources keep the rolling-dev identity. Release packaging
+# injects the bare SemVer from the signed v* git tag with:
+#   helm package --version <semver> --app-version <semver>
+version: "0.0.0-dev"
+appVersion: "0.0.0-dev"
+kubeVersion: ">=1.27.0-0"
+keywords:
+  - nereidsage
+  - plan-gate
+  - standalone
+home: https://github.com/NereidAI/NereidSage
+sources:
+  - https://github.com/NereidAI/NereidSage
+maintainers:
+  - name: NereidAI
+    url: https://github.com/NereidAI
