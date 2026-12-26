@@ -5,7 +5,7 @@
 # to local.mk (git-ignored). A missing file means a pristine build.
 -include local.mk
 
-.PHONY: build test unittest lint clean image docker docker-multiarch
+.PHONY: build test unittest lint clean image docker docker-multiarch helm-dep helm-lint helm-template helm-package install uninstall verify dev-up dev-down dev-logs dev-rebuild
 
 # No VERSION file: the git tag is the single version source (treaty §19).
 # An exact v* tag checkout uses its bare SemVer; any other checkout
@@ -22,6 +22,12 @@ DOCKER_IMAGE ?= $(REGISTRY)/$(IMAGE_NAME)
 BASE ?= golang:1.27.3-bookworm
 RUNTIME_BASE ?= debian:bookworm-slim
 PLATFORMS ?= linux/amd64,linux/arm64
+RELEASE ?= nereidsage
+NAMESPACE ?= nereidsage
+CHART_DIR ?= deploy/helm/nereidsage
+# Operator-supplied site values, e.g. VALUES="-f site-values.yaml".
+VALUES ?=
+COMPOSE_FILE ?= deploy/compose/docker-compose.yaml
 
 # CGO is required by the Zen binding; cross-arch builds go through
 # Docker Buildx, not GOARCH cross-compilation.
@@ -52,5 +58,38 @@ image docker:
 docker-multiarch:
 	docker buildx build $(DOCKER_BUILD_ARGS) --platform $(PLATFORMS) -t $(DOCKER_IMAGE):$(TAG) .
 
+helm-dep:
+	helm dependency update $(CHART_DIR)
+
+helm-lint: helm-dep
+	helm lint $(CHART_DIR) $(VALUES)
+
+helm-template: helm-dep
+	helm template $(RELEASE) $(CHART_DIR) --namespace $(NAMESPACE) $(VALUES)
+
+helm-package: helm-dep
+	helm package $(CHART_DIR) --version $(VERSION) --app-version $(VERSION) -d dist/charts
+
+install: helm-dep
+	helm upgrade --install $(RELEASE) $(CHART_DIR) --namespace $(NAMESPACE) --create-namespace $(VALUES)
+
+uninstall:
+	helm uninstall $(RELEASE) --namespace $(NAMESPACE)
+
+verify: test helm-lint helm-template
+
+dev-up:
+	docker compose -f $(COMPOSE_FILE) up -d --build
+
+dev-down:
+	docker compose -f $(COMPOSE_FILE) down
+
+dev-logs:
+	docker compose -f $(COMPOSE_FILE) logs -f
+
+dev-rebuild:
+	docker compose -f $(COMPOSE_FILE) up -d --build --force-recreate
+
 clean:
 	rm -f nereid-sage
+	rm -rf dist

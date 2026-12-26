@@ -1,0 +1,41 @@
+NereidSage {{ .Chart.AppVersion }} has been deployed as release {{ .Release.Name }}.
+
+The chart does not install EdgeX. Ensure core-keeper, core-data,
+core-command and the EdgeX message bus are reachable at the configured
+edgex.* endpoints.
+
+1. Check the rollout:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "nereidsage.fullname" . }}
+
+2. Forward the management API to localhost:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "nereidsage.fullname" . }} 59752:{{ .Values.service.port }}
+  curl -s http://127.0.0.1:59752/healthz
+
+{{- if not .Values.auth.disabled }}
+3. Management API authentication:
+
+{{- if .Values.auth.managed.enabled }}
+   This release uses the chart-managed Secret "{{ include "nereidsage.apiSecretName" . }}".
+{{- else }}
+   The deployment references operator-managed Secret "{{ .Values.auth.existingSecret }}"
+   with key "{{ .Values.auth.tokenKey }}". Create it before installing if it does not exist:
+
+   kubectl -n {{ .Release.Namespace }} create secret generic {{ .Values.auth.existingSecret }} \
+     --from-literal={{ .Values.auth.tokenKey }}="$(openssl rand -hex 32)"
+{{- end }}
+   Send the token as: Authorization: Bearer $NEREIDSAGE_API_TOKEN
+{{- else }}
+3. WARNING: management API authentication is disabled (auth.disabled=true).
+   Use this only in an isolated development cluster.
+{{- end }}
+
+Command-action arming tokens can be supplied through
+actionTokens.existingSecret or actionTokens.data. A command action whose
+confirmation_token_env is not present is recorded as "blocked" and never
+calls core-command. The token is a Sage-side arming gate, not a safety
+interlock.
+
+The embedded SQLite store requires one replica and persists at
+{{ .Values.persistence.mountPath }}/sage.db.
