@@ -20,7 +20,7 @@ func runID(seq int) string {
 }
 
 // Store is the binding configuration and action-run audit contract.
-// MemoryStore backs tests; the production SQLite implementation lives in
+// MemoryStore backs tests; the production PostgreSQL implementation lives in
 // internal/store (migration 0002) and satisfies this same interface.
 type Store interface {
 	// Create stores a new binding; ErrExists is returned for a duplicate id.

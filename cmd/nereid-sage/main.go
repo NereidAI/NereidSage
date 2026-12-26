@@ -29,12 +29,12 @@ const serviceKey = "nereid-sage"
 
 func main() {
 	token := os.Getenv("NEREIDSAGE_API_TOKEN")
-	st, err := store.OpenSQLite(envOr("NEREIDSAGE_DB", "data/sage.db"))
+	st, err := store.OpenPostgres(envOr("NEREIDSAGE_DATABASE_URL", "postgres://sage:sage@localhost:5432/sage?sslmode=disable"))
 	if err != nil {
 		log.Fatalf("open store: %v", err)
 	}
 	defer st.Close()
-	bindingStore := store.NewSQLiteBindingStore(st.DB())
+	bindingStore := store.NewPostgresBindingStore(st.DB())
 	compiler := engine.NewZenCompiler()
 	defer compiler.Close()
 	registry := engine.NewRegistry()

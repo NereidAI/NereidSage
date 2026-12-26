@@ -12,14 +12,9 @@ import (
 	"github.com/NereidAI/NereidSage/internal/store"
 )
 
-func TestSQLiteBindingStoreAndTriggerAudit(t *testing.T) {
-	path := t.TempDir() + "/sage-phase2.db"
-	s, err := store.OpenSQLite(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	bs := store.NewSQLiteBindingStore(s.DB())
+func TestPostgresBindingStoreAndTriggerAudit(t *testing.T) {
+	s := openTestStore(t)
+	bs := store.NewPostgresBindingStore(s.DB())
 
 	b := binding.Binding{
 		ID: "b1", Enabled: true, DecisionID: "rule",
