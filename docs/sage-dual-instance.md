@@ -84,6 +84,25 @@ version. Callers that need a pinned version must activate it
 first; a `?version=` evaluate parameter is still to be added
 (see §6).
 
+## 3.1 Database content differs by instance
+
+Both instances run the same schema, but the data is role-specific:
+
+| Instance | `decisions` | `evaluations` | `bindings` / `action_runs` |
+|---|---|---|---|
+| Cloud (standalone) | `plan-gate` **and** `step-gate` — all edge decision definitions | `plan-gate` evaluations (whole-Plan gate) | — (no EdgeX pipeline; bindings execute only on the edge) |
+| Edge (EdgeX) | `step-gate` only | `step-gate` evaluations | Trigger bindings and action audit |
+
+The cloud database is the source of truth for **all** decision
+definitions, including every config the edge needs (`step-gate`).
+The edge database is a filtered replica: it holds only what it
+re-evaluates locally, plus its own `bindings`/`action_runs` (which
+the cloud does not execute). Sync is therefore selective: the
+script filters the cloud backup to the expected edge decision ids
+(`step-gate`) before restore, so `plan-gate` never lands on the
+edge. The reverse is true by construction — the edge has no
+`plan-gate` to sync back.
+
 ## 4. Sync
 
 Definitions are authored on the cloud instance and propagated to
@@ -100,8 +119,9 @@ document carries all decision versions plus the `active` map; the
 audit log is excluded. `deploy/scripts/sync-cloud-to-edge.sh`
 automates the flow: it fetches the cloud backup, validates
 expected decision ids + minimum versions (aborts fail-closed on
-missing/stale versions), restores to the edge, then verifies each
-decision is active at the expected version.
+missing/stale versions), filters the backup to the expected ids
+only, restores to the edge, then verifies each decision is active
+at the expected version.
 
 ## 5. Wiring
 

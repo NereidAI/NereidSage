@@ -8,13 +8,15 @@
 # Usage:
 #   CLOUD_BASE_URL=http://cloud:59752 EDGE_BASE_URL=http://edge:59752 \
 #   CLOUD_TOKEN=... EDGE_TOKEN=... \
-#   EXPECTED="plan-gate:1,step-gate:1" \
+#   EXPECTED="step-gate:1" \
 #     ./deploy/scripts/sync-cloud-to-edge.sh
 #
 # EXPECTED lists decision ids with the minimum version each must carry
-# (id:version, comma-separated). The backup is validated before restore;
-# a missing or stale version aborts the sync (fail-closed). Restore is a
-# whole-set replace on the edge instance: edge-only decisions are lost.
+# (id:version, comma-separated). The backup is validated, then filtered
+# to EXPECTED ids before restore: the edge database holds only what the
+# edge evaluates (step-gate), never the cloud's plan-gate. A missing or
+# stale version aborts the sync (fail-closed). Restore is a whole-set
+# replace of the filtered set.
 # Requires curl and python3.
 
 set -eu
@@ -55,10 +57,30 @@ for did, minv in expected.items():
 print("backup OK: " + ", ".join(f"{k} v{doc['active'][k]}" for k in sorted(expected)))
 PYEOF
 
-echo "Restoring to $EDGE_BASE_URL (whole-set replace) ..."
+# Filter the backup to EXPECTED ids only: the edge database must hold
+# only the decisions it evaluates (step-gate), not the cloud's plan-gate.
+# Restore replaces the edge decision set, so non-EXPECTED decisions are
+# dropped from the edge instance on purpose.
+echo "Filtering backup to EXPECTED decision ids ..."
+python3 - "$TMP/backup.json" "$TMP/filtered.json" "$EXPECTED" <<'PYEOF'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+keep = {item.strip().split(":", 1)[0] for item in sys.argv[3].split(",")}
+filtered = {
+    "format": doc["format"],
+    "format_version": doc["format_version"],
+    "exported_at": doc.get("exported_at"),
+    "decisions": [d for d in doc["decisions"] if d["id"] in keep],
+    "active": {k: v for k, v in doc.get("active", {}).items() if k in keep},
+}
+json.dump(filtered, open(sys.argv[2], "w"))
+print(f"filtered: {sorted(keep)} ({len(filtered['decisions'])} versions)")
+PYEOF
+
+echo "Restoring to $EDGE_BASE_URL (whole-set replace of the filtered set) ..."
 curl -fsS -X POST -H "Authorization: Bearer $EDGE_TOKEN" \
   -H "Content-Type: application/json" \
-  --data-binary @"$TMP/backup.json" \
+  --data-binary @"$TMP/filtered.json" \
   "$EDGE_BASE_URL/api/v1/sage/backup/restore?confirm=true" -o "$TMP/restore.json"
 
 echo "Verifying edge state ..."
