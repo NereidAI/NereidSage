@@ -1,0 +1,37 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+# Standalone (cloud gate) instance: no EdgeX keeper, no message bus.
+# Same REST API, SQLite store and Zen engine as the EdgeX mode.
+# Run from the repository root:
+#   docker compose -f deploy/compose/docker-compose.standalone.yaml up -d --build
+# Set NEREIDSAGE_API_TOKEN in the environment or a .env file first.
+services:
+  nereid-sage-standalone:
+    build:
+      context: ../../
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${NEREIDSAGE_VERSION:-0.0.0-dev}
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: ghcr.io/nereidai/nereidsage:${NEREIDSAGE_VERSION:-0.0.0-dev}
+    pull_policy: build
+    container_name: nereid-sage-standalone
+    restart: unless-stopped
+    ports:
+      - "${NEREIDSAGE_LISTEN_PORT:-59752}:59752"
+    volumes:
+      - nereid-sage-standalone-data:/app/data
+    environment:
+      - NEREIDSAGE_STANDALONE=true
+      - NEREIDSAGE_LISTEN=:59752
+      - NEREIDSAGE_DB=/app/data/sage.db
+      - NEREIDSAGE_API_TOKEN=${NEREIDSAGE_API_TOKEN:?NEREIDSAGE_API_TOKEN is required}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  nereid-sage-standalone-data:
