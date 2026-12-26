@@ -122,7 +122,7 @@ spec:
               mountPath: {{ .Values.persistence.mountPath | quote }}
       volumes:
         - name: data
-          {{- if .Values.persistence.enabled }}
+          {{- if eq .Values.persistence.type "pvc" }}
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim | default (include "nereidsage.fullname" .) | quote }}
           {{- else }}

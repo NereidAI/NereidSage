@@ -99,11 +99,15 @@ actionTokens:
   # data:
   #   SAGE_CONFIRM_TEMPERATURE: "replace-me"
 
+# Edge instances are replicas of the cloud gate: decisions are restored
+# from the cloud via the backup/sync API, so the default is a pod-local
+# emptyDir (survives pod restarts, lost on pod deletion). Set type: pvc
+# only when the edge node needs durability without re-sync.
 persistence:
-  enabled: true
-  # Use an existing PVC instead of creating one.
+  type: emptyDir # emptyDir | pvc
+  # Use an existing PVC instead of creating one (pvc type only).
   existingClaim: ""
-  # Empty uses the cluster default StorageClass.
+  # Empty uses the cluster default StorageClass (pvc type only).
   storageClass: ""
   accessModes:
     - ReadWriteOnce
