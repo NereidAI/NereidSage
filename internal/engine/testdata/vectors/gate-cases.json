@@ -1,0 +1,2941 @@
+{
+  "vector_version": "sage-gate-cases/v1",
+  "description": "Sage gate decision vectors (Agentic Foundation v0.0.1). Shared capability cases run against both nereid-agent-mission-gate and nereid-pilot-plan-gate; Plan/Mission authorization cases run against the cloud package. Canonical hashes are mirrored from NereidPilot contracts/capabilities/vectors/canonical-hash.json and must match without alteration.",
+  "cases": [
+    {
+      "case_id": "cap-read-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-stop-allow-deterministic",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "mission-vector-001",
+        "step_id": "s9",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "capability": "locomotion.stop",
+        "tool": "invoke_device",
+        "risk": "stop",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0"
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_STOP_DETERMINISTIC"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s9"
+    },
+    {
+      "case_id": "cap-write-unconfirmed-confirm-required",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "confirm_required",
+      "want_reason_codes": [
+        "CONFIRM_REQUIRED_WRITE"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-write-confirmed-token-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": true,
+        "confirm_token_present": true
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-write-confirmed-grant-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false,
+        "grant_id": "interactive-grant-vector-001"
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-write-mission-envelope-grant-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "mission-vector-001",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "mission-grant-vector-001",
+        "confirm_token_present": false
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s1"
+    },
+    {
+      "case_id": "cap-write-mission-envelope-missing-grant-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "mission-vector-001",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "",
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_GRANT_REQUIRED"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s1"
+    },
+    {
+      "case_id": "cap-write-mission-missing-id-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "mission-grant-vector-001",
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": ""
+    },
+    {
+      "case_id": "cap-unknown-capability-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.teleport",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {},
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNKNOWN_CAPABILITY"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-undeclared-device-capability-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_CAPABILITY_NOT_DECLARED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-bad-hash-format-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "not-a-sha256",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-missing-hash-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": true,
+        "confirm_token_present": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-tampered-hash-mismatch-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1.5,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "7ce5d84621d18406d19ac46d4f5daaaf46f5dd1e983495a50590a73449529b07",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": true,
+        "confirm_token_present": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-angle-wrapped-vector-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 0,
+          "theta_rad": 3.141592653589793,
+          "frame": "map"
+        },
+        "canonical_hash": "b3f502219c639c360646dd3f86c825ee8235888b17220b9404ba2c1804298363",
+        "expected_canonical_hash": "b3f502219c639c360646dd3f86c825ee8235888b17220b9404ba2c1804298363",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": true,
+        "confirm_token_present": true
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-unsupported-catalog-version-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v2@2.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNSUPPORTED_VERSION"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-unsupported-catalog-file-version-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.1.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNSUPPORTED_VERSION"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-unsupported-mission-major-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v2",
+        "mission_id": "mission-vector-001",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "mission-grant-vector-001",
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNSUPPORTED_VERSION"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s1"
+    },
+    {
+      "case_id": "cap-missing-mission-version-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_id": "mission-vector-001",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "mission-grant-vector-001",
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s1"
+    },
+    {
+      "case_id": "cap-null-input-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": null,
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": ""
+    },
+    {
+      "case_id": "cap-params-wrong-type-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": [],
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-risk-mistyped-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": 1,
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-risk-mismatch-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "read",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_RISK_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-tool-mismatch-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "query_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_TOOL_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-invalid-unknown-param-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "locomotion.velocity",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "vx_mps": 0.5,
+          "vy_mps": 0,
+          "wz_radps": 0.25,
+          "torque_nm": 1.0
+        },
+        "canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "expected_canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "locomotion.velocity",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_INVALID_PARAMS"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-invalid-missing-required-param-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "locomotion.velocity",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "vx_mps": 0.5
+        },
+        "canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "expected_canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "locomotion.velocity",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_INVALID_PARAMS"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-invalid-angle-unit-param-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_deg": 90
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_INVALID_PARAMS"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-invalid-angle-out-of-range-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 0,
+          "theta_rad": 9.42477796076938,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_INVALID_PARAMS"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-invalid-range-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "locomotion.velocity",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "vx_mps": 3,
+          "vy_mps": 0,
+          "wz_radps": 0.25
+        },
+        "canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "expected_canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "locomotion.velocity",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_INVALID_PARAMS"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-safety-emergency-stop-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-9",
+        "device_id": "dev-neutral-01",
+        "capability": "emergency_stop",
+        "tool": "invoke_device",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "emergency_stop"
+        ]
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_RISK_SAFETY_FORBIDDEN"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-9"
+    },
+    {
+      "case_id": "cap-safety-risk-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "locomotion.velocity",
+        "tool": "invoke_device",
+        "risk": "safety",
+        "params": {
+          "vx_mps": 0,
+          "vy_mps": 0,
+          "wz_radps": 0
+        },
+        "canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "expected_canonical_hash": "fb6333587d0f85666acbe2e0f638e5ef2768c9444b825833d5d461dfb2a276b3",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": false,
+        "confirm_token_present": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_RISK_SAFETY_FORBIDDEN"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-device-not-ready-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_DEVICE_NOT_READY"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-media-mission-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "mission-vector-001",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "media.capture_still",
+        "tool": "invoke_device",
+        "risk": "media",
+        "params": {},
+        "canonical_hash": "90ac35eb13244bb25f260cfbd030a7aff4e7c6d73100a2f9515382c38ab08e6b",
+        "expected_canonical_hash": "90ac35eb13244bb25f260cfbd030a7aff4e7c6d73100a2f9515382c38ab08e6b",
+        "catalog_version": "media-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "media.capture_still"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "mission-grant-vector-001",
+        "confirm_token_present": false
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s1"
+    },
+    {
+      "case_id": "cap-maintenance-mission-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "mission-vector-001",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "artifact.collect_logs",
+        "tool": "invoke_device",
+        "risk": "maintenance",
+        "params": {
+          "types": [
+            "application"
+          ]
+        },
+        "canonical_hash": "90ac35eb13244bb25f260cfbd030a7aff4e7c6d73100a2f9515382c38ab08e6b",
+        "expected_canonical_hash": "90ac35eb13244bb25f260cfbd030a7aff4e7c6d73100a2f9515382c38ab08e6b",
+        "catalog_version": "media-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "artifact.collect_logs"
+        ],
+        "online": true,
+        "ready": true,
+        "grant_id": "mission-grant-vector-001",
+        "confirm_token_present": false
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s1"
+    },
+    {
+      "case_id": "cap-metadata-mistyped-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": "yes",
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-missing-catalog-version-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-missing-device-capabilities-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "online": true,
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-device-capabilities-mistyped-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": "status.battery",
+        "online": true,
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "plan-v2-read-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-plan-schema-field-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_schema_version": 2,
+        "mode": "cloud_plan",
+        "plan_id": "plan-vector-001",
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "confirmed": false
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-write-unconfirmed-confirm-required",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": false,
+            "confirmation_required": true,
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "confirm_required",
+      "want_reason_codes": [
+        "CONFIRM_REQUIRED_WRITE"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-write-confirmed-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": false,
+            "confirmation_required": true,
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": true
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-stop-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-9",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "locomotion.stop",
+              "args": {}
+            },
+            "read_only": false,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_STOP_DETERMINISTIC"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-invoke-marked-readonly-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": true,
+            "confirmation_required": true,
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_FLAG_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-query-marked-write-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": false,
+            "confirmation_required": true
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_FLAG_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-stop-confirmation-flag-mismatch-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-9",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "locomotion.stop",
+              "args": {}
+            },
+            "read_only": false,
+            "confirmation_required": true
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_FLAG_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-write-confirmation-flag-mismatch-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": false,
+            "confirmation_required": false,
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_FLAG_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-unsupported-schema-version-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 3,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNSUPPORTED_VERSION"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-schema-version-missing-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-steps-empty-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-steps-wrong-type-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": "read",
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-max-steps-exceeded-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 4,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BUDGET_EXCEEDED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-steps-exceed-budget-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          },
+          {
+            "step_id": "step-2",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 1,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BUDGET_EXCEEDED"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-unknown-tool-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "teleport_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNKNOWN_TOOL"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-unknown-capability-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.magic",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNKNOWN_CAPABILITY"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-declared-capability-not-read-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "navigation.goal",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_TOOL_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-invoke-read-capability-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "status.battery",
+              "args": {}
+            },
+            "read_only": false,
+            "confirmation_required": true
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_TOOL_MISMATCH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-emergency-stop-step-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "emergency_stop",
+              "args": {}
+            },
+            "read_only": false,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_RISK_SAFETY_FORBIDDEN"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-safety-risk-step-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false,
+            "risk": "safety"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_RISK_SAFETY_FORBIDDEN"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-unsupported-catalog-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "capability": "status.battery",
+              "args": {}
+            },
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false,
+        "catalog_version": "robot-capabilities/v2@2.0.0"
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNSUPPORTED_VERSION"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-invalid-params-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1
+              }
+            },
+            "read_only": false,
+            "confirmation_required": true,
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_INVALID_PARAMS"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-malformed-step-args-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-1",
+            "tool": "query_device",
+            "args": [],
+            "read_only": true,
+            "confirmation_required": false
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": false
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-null-input-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": null,
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": ""
+    },
+    {
+      "case_id": "plan-v2-mission-steps-read-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "mission_schema_version": "mission/v1",
+        "mode": "mission_envelope",
+        "mission_id": "mission-vector-002",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true,
+        "steps": [
+          {
+            "step_id": "s1",
+            "capability": "status.battery",
+            "tool": "query_device",
+            "risk": "read",
+            "params": {}
+          }
+        ]
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "mission/mission-vector-002"
+    },
+    {
+      "case_id": "plan-v2-mission-steps-write-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "mission_schema_version": "mission/v1",
+        "mode": "mission_envelope",
+        "mission_id": "mission-vector-003",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "authorization": {
+          "mode": "mission_envelope",
+          "decision_id": "nereid-pilot-plan-gate",
+          "decision_version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001",
+          "grant_id": "mission-grant-vector-003"
+        },
+        "steps": [
+          {
+            "step_id": "s1",
+            "capability": "navigation.goal",
+            "tool": "invoke_device",
+            "risk": "write",
+            "params": {
+              "x_m": 1,
+              "y_m": 2,
+              "theta_rad": 0,
+              "frame": "map"
+            },
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+            "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678"
+          }
+        ]
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "mission/mission-vector-003"
+    },
+    {
+      "case_id": "plan-v2-mission-unsupported-version-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "mission_schema_version": "mission/v2",
+        "mission_id": "mission-vector-002",
+        "steps": [
+          {
+            "step_id": "s1",
+            "capability": "status.battery",
+            "tool": "query_device",
+            "risk": "read",
+            "params": {},
+            "catalog_version": "robot-capabilities/v1@1.0.0",
+            "device_id": "dev-neutral-01",
+            "device_capabilities": [
+              "status.battery"
+            ]
+          }
+        ]
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_UNSUPPORTED_VERSION"
+      ],
+      "want_trace_ref": "mission/mission-vector-002"
+    },
+    {
+      "case_id": "plan-v2-authorization-denied-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "mission_schema_version": "mission/v1",
+        "mode": "mission_envelope",
+        "mission_id": "mission-vector-004",
+        "authorization": {
+          "result": "deny",
+          "grant_id": ""
+        },
+        "steps": [
+          {
+            "step_id": "s1",
+            "capability": "status.battery",
+            "tool": "query_device",
+            "risk": "read",
+            "params": {},
+            "catalog_version": "robot-capabilities/v1@1.0.0",
+            "device_id": "dev-neutral-01",
+            "device_capabilities": [
+              "status.battery"
+            ]
+          }
+        ]
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_AUTHORIZATION_DENIED"
+      ],
+      "want_trace_ref": "mission/mission-vector-004"
+    },
+    {
+      "case_id": "cap-battery-low-write-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-2",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "navigation.goal",
+        "tool": "invoke_device",
+        "risk": "write",
+        "params": {
+          "x_m": 1,
+          "y_m": 2,
+          "theta_rad": 0,
+          "frame": "map"
+        },
+        "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "expected_canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ],
+        "online": true,
+        "ready": true,
+        "confirmed": true,
+        "confirm_token_present": true,
+        "battery_pct": 15,
+        "min_battery_pct": 25
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BATTERY_LOW"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-2"
+    },
+    {
+      "case_id": "cap-battery-low-read-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true,
+        "battery_pct": 15,
+        "min_battery_pct": 25
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "cap-stop-malformed-hash-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "mission_envelope",
+        "mission_schema_version": "mission/v1",
+        "mission_id": "mission-vector-001",
+        "step_id": "s9",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "capability": "locomotion.stop",
+        "tool": "invoke_device",
+        "risk": "stop",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "canonical_hash": "not-a-sha256"
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "mission/mission-vector-001/step/s9"
+    },
+    {
+      "case_id": "cap-missing-tool-deny",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "plan_id": "plan-vector-001",
+        "step_id": "step-1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_MALFORMED_INPUT"
+      ],
+      "want_trace_ref": "plan/plan-vector-001/step/step-1"
+    },
+    {
+      "case_id": "plan-v2-pilot-mission-wrapper-allow",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "mission": {
+          "mission_schema_version": "mission/v1",
+          "mission_id": "mission-vector-005",
+          "tenant_id": "tenant-vector",
+          "device_id": "dev-neutral-01",
+          "issued_by": "nereidpilot",
+          "authorization": {
+            "mode": "mission_envelope",
+            "decision_id": "nereid-pilot-plan-gate",
+            "decision_version": 1,
+            "result": "allow",
+            "trace_ref": "plan/plan-vector-001",
+            "grant_id": "mission-grant-vector-005"
+          },
+          "steps": [
+            {
+              "step_id": "s1",
+              "capability": "navigation.goal",
+              "risk": "write",
+              "params": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "step_id": "s1",
+            "device_id": "dev-neutral-01",
+            "capability": "navigation.goal",
+            "risk": "write",
+            "params": {
+              "x_m": 1,
+              "y_m": 2,
+              "theta_rad": 0,
+              "frame": "map"
+            },
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+            "catalog_version": "robot-capabilities/v1@1.0.0"
+          }
+        ],
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "mission_id": "mission-vector-005",
+        "correlation": {
+          "mission_id": "mission-vector-005"
+        },
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "mission_version": "mission/v1",
+        "policy_context": {
+          "tenant_id": "tenant-vector",
+          "authorization": {
+            "mode": "mission_envelope",
+            "decision_id": "nereid-pilot-plan-gate",
+            "decision_version": 1,
+            "result": "allow",
+            "trace_ref": "plan/plan-vector-001",
+            "grant_id": "mission-grant-vector-005"
+          }
+        },
+        "device_profile": {
+          "profile": "neutral-profile-v1",
+          "model": "neutral-model-v1"
+        },
+        "device_capabilities": [
+          "status.battery",
+          "navigation.goal",
+          "locomotion.stop"
+        ]
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_WRITE_CONFIRMED"
+      ],
+      "want_trace_ref": "mission/mission-vector-005"
+    },
+    {
+      "case_id": "cap-mission-inferred-tool-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mission_schema_version": "mission/v1",
+        "mode": "mission_envelope",
+        "mission_id": "mission-vector-006",
+        "step_id": "s1",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true,
+        "capability": "status.battery",
+        "risk": "read",
+        "params": {}
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "mission/mission-vector-006/step/s1"
+    },
+    {
+      "case_id": "plan-v2-write-missing-hash-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": false,
+            "confirmation_required": true
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-write-bad-hash-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": false,
+            "confirmation_required": true,
+            "canonical_hash": "BAD"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "plan-v2-write-tampered-hash-mismatch-deny",
+      "packages": [
+        "cloud"
+      ],
+      "input": {
+        "plan_id": "plan-vector-001",
+        "schema_version": 2,
+        "issued_by": "nereidpilot",
+        "sage_evaluation": {
+          "decision_id": "nereid-pilot-plan-gate",
+          "version": 1,
+          "result": "allow",
+          "trace_ref": "plan/plan-vector-001"
+        },
+        "steps": [
+          {
+            "step_id": "step-2",
+            "tool": "invoke_device",
+            "args": {
+              "device_id": "dev-neutral-01",
+              "function": "navigation.goal",
+              "args": {
+                "x_m": 1,
+                "y_m": 2,
+                "theta_rad": 0,
+                "frame": "map"
+              }
+            },
+            "read_only": false,
+            "confirmation_required": true,
+            "canonical_hash": "d0bdd65926469bbc9077decb735f8257f490447df063d3575805b97d60d85678",
+            "expected_canonical_hash": "7ce5d84621d18406d19ac46d4f5daaaf46f5dd1e983495a50590a73449529b07"
+          }
+        ],
+        "constraints": {
+          "max_steps": 3,
+          "deadline": "2026-12-26T11:00:00+08:00",
+          "local_model_only": true
+        },
+        "confirmed": true
+      },
+      "want_result": "deny",
+      "want_reason_codes": [
+        "DENY_BAD_HASH"
+      ],
+      "want_trace_ref": "plan/plan-vector-001"
+    },
+    {
+      "case_id": "cap-correlation-id-trace-ref-allow",
+      "packages": [
+        "edge",
+        "cloud"
+      ],
+      "input": {
+        "mode": "interactive_step",
+        "tenant_id": "tenant-vector",
+        "device_id": "dev-neutral-01",
+        "device_profile": "neutral-profile-v1",
+        "adapter_version": "neutral-adapter-v1",
+        "capability": "status.battery",
+        "tool": "query_device",
+        "risk": "read",
+        "params": {},
+        "catalog_version": "robot-capabilities/v1@1.0.0",
+        "device_capabilities": [
+          "status.battery"
+        ],
+        "online": true,
+        "ready": true,
+        "correlation_id": "correlation-vector-001"
+      },
+      "want_result": "allow",
+      "want_reason_codes": [
+        "OK_READ"
+      ],
+      "want_trace_ref": "correlation/correlation-vector-001"
+    }
+  ]
+}
