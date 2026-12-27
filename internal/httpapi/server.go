@@ -11,12 +11,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/NereidAI/NereidSage/internal/binding"
 	"github.com/NereidAI/NereidSage/internal/engine"
+	"github.com/NereidAI/NereidSage/internal/metrics"
 	"github.com/NereidAI/NereidSage/internal/store"
 )
 
@@ -27,11 +29,12 @@ type Server struct {
 	compiler engine.Compiler
 	registry *engine.Registry
 	token    string // bearer token; empty disables auth (local dev only)
+	metrics  *metrics.Metrics
 }
 
 // New builds a management API server.
 func New(s store.Store, b binding.Store, c engine.Compiler, r *engine.Registry, token string) *Server {
-	return &Server{store: s, bindings: b, compiler: c, registry: r, token: token}
+	return &Server{store: s, bindings: b, compiler: c, registry: r, token: token, metrics: metrics.New()}
 }
 
 // Handler returns the routed HTTP handler.
@@ -59,12 +62,56 @@ func (srv *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 	})
-	return srv.auth(mux)
+	mux.HandleFunc("GET /metrics", srv.metrics.Handler().ServeHTTP)
+	return srv.instrument(srv.auth(mux))
+}
+
+// instrument assigns a request ID, records request metrics and logs one
+// line per request. The ID is echoed back as X-Request-Id.
+func (srv *Server) instrument(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		reqID := r.Header.Get("X-Request-Id")
+		if reqID == "" {
+			reqID = fmt.Sprintf("req-%d", time.Now().UnixNano())
+		}
+		w.Header().Set("X-Request-Id", reqID)
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		srv.metrics.RecordRequest(r.Method, r.URL.Path, rec.status, time.Since(start))
+		// Strip control characters so request-controlled values cannot
+		// inject log newlines into the one-line-per-request format.
+		//nolint:gosec // G706: all arguments pass through safeLogValue first.
+		log.Printf("request_id=%q method=%q path=%q status=%d duration_ms=%d",
+			safeLogValue(reqID), safeLogValue(r.Method), safeLogValue(r.URL.Path),
+			rec.status, time.Since(start).Milliseconds())
+	})
+}
+
+// safeLogValue removes control characters (including CR/LF) from a value
+// before it is written to the request log.
+func safeLogValue(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '-'
+		}
+		return r
+	}, s)
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusRecorder) WriteHeader(status int) {
+	s.status = status
+	s.ResponseWriter.WriteHeader(status)
 }
 
 func (srv *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if srv.token != "" && !strings.HasPrefix(r.URL.Path, "/healthz") {
+		if srv.token != "" && !strings.HasPrefix(r.URL.Path, "/healthz") && !strings.HasPrefix(r.URL.Path, "/metrics") {
 			if got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); got != srv.token {
 				writeError(w, http.StatusUnauthorized, "unauthorized")
 				return
@@ -246,9 +293,11 @@ func (srv *Server) evaluateDecision(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	res, err := srv.registry.Evaluate(id, body.Input, body.Trace)
 	if err != nil {
+		srv.metrics.RecordEvaluation(id, "error", time.Since(start))
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	srv.metrics.RecordEvaluation(id, "ok", time.Since(start))
 	if !body.DryRun {
 		srv.store.Record(id, d.Version, "", "", body.Input, res.Output, time.Since(start).Milliseconds(), res.Trace)
 	}

@@ -1,0 +1,35 @@
+NereidSage cloud gate {{ .Chart.AppVersion }} has been deployed as release {{ .Release.Name }}.
+
+This is the standalone (NEREIDSAGE_STANDALONE=true) instance used by
+NereidPilot for whole-Plan evaluation. It has no EdgeX keeper and no
+external access: the Service is cluster-internal only.
+
+1. Check the rollout:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "nereidsage-cloud.fullname" . }}
+
+2. Reach it from inside the cluster:
+
+  kubectl -n {{ .Release.Namespace }} run curl --rm -i --restart=Never \
+    --image=curlimages/curl -c \
+    "curl -s http://{{ include "nereidsage-cloud.fullname" . }}:{{ .Values.service.port }}/healthz"
+
+{{- if not .Values.auth.disabled }}
+Management API authentication uses
+{{- if .Values.auth.managed.enabled }}
+the chart-managed Secret "{{ include "nereidsage-cloud.apiSecretName" . }}".
+{{- else }}
+operator-managed Secret "{{ .Values.auth.existingSecret }}" with key
+"{{ .Values.auth.tokenKey }}". Create it before installing if it does not exist:
+
+  kubectl -n {{ .Release.Namespace }} create secret generic {{ .Values.auth.existingSecret }} \
+    --from-literal={{ .Values.auth.tokenKey }}="$(openssl rand -hex 32)"
+{{- end }}
+Send the token as: Authorization: Bearer $NEREIDSAGE_API_TOKEN
+{{- else }}
+WARNING: management API authentication is disabled (auth.disabled=true).
+Use this only in an isolated development cluster.
+{{- end }}
+
+The embedded SQLite store requires one replica and persists at
+{{ .Values.persistence.mountPath }}/sage.db.

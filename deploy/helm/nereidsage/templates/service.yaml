@@ -1,0 +1,19 @@
+{{- /*
+Copyright (C) 2026 NereidAI
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "nereidsage.fullname" . }}
+  labels:
+{{ include "nereidsage.labels" . | indent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+{{ include "nereidsage.selectorLabels" . | indent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.targetPort }}
+      protocol: TCP

@@ -18,9 +18,11 @@
 > **Status: Phases 0–2 implemented** — EdgeX 4.0.2 App Service,
 > Zen Engine (zen-go v2.1.2) behind a compiler interface, versioned
 > decision registry with activation/rollback, trigger bindings with
-> publish/HTTP/command actions, dual-instance cloud (`plan-gate`) /
-> edge (`step-gate`) gates, management REST plane on PostgreSQL
-> (CNPG on cloud, single-instance on edge), amd64/arm64 images.
+> publish/HTTP/command actions, management REST plane on embedded
+> SQLite, amd64/arm64 images. Edge deployment runs Docker Compose
+> ([`deploy/compose/docker-compose.yaml`](deploy/compose/docker-compose.yaml));
+> a Helm chart for Kubernetes/k3s is available under
+> [`deploy/helm/nereidsage`](deploy/helm/nereidsage).
 
 NereidSage is an EdgeX 4.0 **Go App Service** that embeds the
 [Zen Engine](https://github.com/gorules/zen) (GoRules, Rust core, JSON
@@ -47,12 +49,12 @@ In one sentence:
 
 1. [`CONTRIBUTING.md`](CONTRIBUTING.md) — build, test, and commit
    conventions.
-2. [`docs/sage-dual-instance.md`](docs/sage-dual-instance.md) — cloud
-   (`plan-gate`, CNPG) + edge (`step-gate`, single PostgreSQL) operating
-   model and sync flow.
-3. [`deploy/compose/docker-compose.standalone.yaml`](deploy/compose/docker-compose.standalone.yaml)
-   — standalone cloud gate with a PostgreSQL sidecar (set
-   `NEREIDSAGE_API_TOKEN` and `NEREIDSAGE_DATABASE_URL` first).
+2. [`deploy/compose/docker-compose.yaml`](deploy/compose/docker-compose.yaml)
+   — primary edge deployment: Docker Compose against an EdgeX 4.0.2
+   network (persistent named volume, `NEREIDSAGE_API_TOKEN` from
+   `.env`).
+3. [`deploy/helm/nereidsage`](deploy/helm/nereidsage) — Kubernetes/k3s
+   deployment (single replica; EdgeX must already be installed).
 
 ## License
 

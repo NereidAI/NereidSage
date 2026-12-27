@@ -1,0 +1,109 @@
+{{- /*
+Copyright (C) 2026 NereidAI
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+{{- if gt (int .Values.replicaCount) 1 }}
+{{- fail "replicaCount must be 1: embedded SQLite does not support multiple writers" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nereidsage-cloud.fullname" . }}
+  labels:
+{{ include "nereidsage-cloud.labels" . | indent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    # SQLite is RWO; recreate avoids two pods competing for the volume.
+    type: Recreate
+  selector:
+    matchLabels:
+{{ include "nereidsage-cloud.selectorLabels" . | indent 6 }}
+  template:
+    metadata:
+      labels:
+{{ include "nereidsage-cloud.selectorLabels" . | indent 8 }}
+        app.kubernetes.io/component: app
+      annotations:
+        {{- if .Values.auth.managed.enabled }}
+        checksum/api-secret: {{ include (print $.Template.BasePath "/secret-api.yaml") . | sha256sum }}
+        {{- end }}
+{{- with .Values.podAnnotations }}
+{{ toYaml . | indent 8 }}
+{{- end }}
+    spec:
+      serviceAccountName: {{ include "nereidsage-cloud.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml . | indent 8 }}
+      {{- end }}
+      securityContext:
+{{ toYaml .Values.podSecurityContext | indent 8 }}
+      containers:
+        - name: nereidsage-cloud
+          image: {{ include "nereidsage-cloud.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port | int }}
+              protocol: TCP
+          env:
+            - name: NEREIDSAGE_STANDALONE
+              value: "true"
+            - name: NEREIDSAGE_LISTEN
+              value: ":{{ .Values.service.port }}"
+            - name: NEREIDSAGE_DB
+              value: {{ printf "%s/sage.db" .Values.persistence.mountPath | quote }}
+            {{- if not .Values.auth.disabled }}
+            - name: NEREIDSAGE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nereidsage-cloud.apiSecretName" . }}
+                  key: {{ .Values.auth.tokenKey | quote }}
+            {{- end }}
+            {{- with .Values.env }}
+{{ toYaml . | indent 12 }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+{{ toYaml .Values.resources | indent 12 }}
+          securityContext:
+{{ toYaml .Values.securityContext | indent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ .Values.persistence.mountPath | quote }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (include "nereidsage-cloud.fullname" .) | quote }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+{{ toYaml . | indent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+{{ toYaml . | indent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+{{ toYaml . | indent 8 }}
+      {{- end }}

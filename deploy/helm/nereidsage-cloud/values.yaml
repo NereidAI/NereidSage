@@ -1,0 +1,90 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+# Cloud-gate (standalone) values. Defaults use only public image
+# coordinates. Operator-specific secrets, storage classes and ingress
+# hostnames belong in an untracked site-values file passed with -f.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Embedded SQLite on a ReadWriteOnce volume: one replica only. The
+# chart fails rendering for replicaCount > 1.
+replicaCount: 1
+
+image:
+  registry: ghcr.io
+  repository: nereidai/nereidsage
+  # Empty means .Chart.AppVersion (0.0.0-dev on the branch).
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 59752
+  targetPort: 59752
+
+# Management API bearer token. Default references an operator-managed
+# Secret (create it before installation):
+#   kubectl -n <ns> create secret generic nereidsage-cloud-api \
+#     --from-literal=NEREIDSAGE_API_TOKEN="$(openssl rand -hex 32)"
+# For a chart-managed development secret set managed.enabled=true and
+# supply managed.apiToken via an untracked -f file.
+auth:
+  disabled: false
+  existingSecret: "nereidsage-cloud-api"
+  tokenKey: NEREIDSAGE_API_TOKEN
+  managed:
+    enabled: false
+    apiToken: ""
+
+# Extra non-secret environment variables.
+env: []
+
+persistence:
+  enabled: true
+  # Use an existing PVC instead of creating one.
+  existingClaim: ""
+  # Empty uses the cluster default StorageClass (local-path here).
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 1Gi
+  mountPath: /app/data
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "1"
+    memory: "512Mi"
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Cluster-internal only: no ingress. Callers reach the Service from
+# inside the cluster (Pilot via in-cluster DNS); external access is
+# deliberately not provided.

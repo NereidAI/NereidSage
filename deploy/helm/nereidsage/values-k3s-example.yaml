@@ -1,0 +1,44 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+# Example k3s values. This file contains placeholders only; copy it to an
+# untracked site-values.yaml and replace every example hostname/secret
+# reference for the real site.
+
+edgex:
+  # Assumes the upstream EdgeX Helm/compose services run in namespace "edgex".
+  configProvider: "keeper.http://edgex-core-keeper.edgex.svc.cluster.local:59890"
+  coreCommandUrl: "http://edgex-core-command.edgex.svc.cluster.local:59882"
+  securitySecretStore: false
+
+persistence:
+  # k3s local-path is node-local and matches the single-replica SQLite model.
+  storageClass: local-path
+  size: 2Gi
+
+auth:
+  # Create this secret out-of-band; never put the real token in a tracked
+  # values file.
+  existingSecret: nereidsage-api
+
+actionTokens:
+  # Create this secret out-of-band with keys matching binding
+  # confirmation_token_env values.
+  existingSecret: nereidsage-action-tokens
+
+ingress:
+  enabled: true
+  className: traefik
+  host: nereidsage.k3s.example.com
+  tls:
+    - secretName: nereidsage-tls
+      hosts:
+        - nereidsage.k3s.example.com
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "1"
+    memory: "512Mi"

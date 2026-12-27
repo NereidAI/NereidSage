@@ -1,0 +1,30 @@
+# Copyright (C) 2026 NereidAI
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: v2
+name: nereidsage
+description: |
+  NereidSage is an EdgeX 4.0 application service that embeds the Zen
+  Engine for deterministic, auditable single-event JDM decisions. The
+  chart deploys the management REST API, EdgeX event pipeline, trigger
+  bindings, action executor and embedded SQLite database as one replica.
+type: application
+# Tracked sources keep the rolling-dev identity. Release packaging injects
+# the bare SemVer from the signed v* git tag with:
+#   helm package --version <semver> --app-version <semver>
+version: "0.0.0-dev"
+appVersion: "0.0.0-dev"
+kubeVersion: ">=1.27.0-0"
+keywords:
+  - edgex
+  - edgex-foundry
+  - jdm
+  - zen-engine
+  - rules
+  - decision-engine
+home: https://github.com/NereidAI/NereidSage
+sources:
+  - https://github.com/NereidAI/NereidSage
+maintainers:
+  - name: NereidAI
+    url: https://github.com/NereidAI
