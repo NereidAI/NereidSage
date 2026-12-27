@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NereidAI/NereidSage/blob/main/decisions/gate-input-v1.schema.json",
+  "title": "NereidSage normalized gate input v1",
+  "x-sage-input-version": "sage.gate-input/v1",
+  "description": "Transport-level shape of the decision input object for nereid-pilot-plan-gate/v1 and nereid-agent-mission-gate/v1. Fields are optional at the transport layer because /evaluate accepts raw JSON; each JDM package enforces required fields per risk class and fails closed with DENY_MALFORMED_INPUT or a more specific deny code. Canonical capability ids, units, ranges, risk classes and version axes come from the NereidPilot-owned contracts under contracts/capabilities/ (robot-capabilities/v1@1.0.0, media-capabilities/v1@1.0.0, mission/v1, Plan schema_version 2). This schema is Sage-owned input documentation, not a competing copy of those contracts. The reason code dictionary and full policy rules live in docs/sage-dual-instance.md section 3.",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": ["cloud_plan", "mission_envelope", "interactive_step"]
+    },
+    "plan_schema_version": {
+      "type": "integer",
+      "const": 2
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 2,
+      "description": "Plan envelope field accepted as an alias of plan_schema_version by the cloud plan gate."
+    },
+    "mission_schema_version": {
+      "type": "string",
+      "const": "mission/v1"
+    },
+    "mission_version": {
+      "type": "string",
+      "const": "mission/v1",
+      "description": "Compatibility alias accepted by the cloud Mission-step path when mission_schema_version is absent; the normalized top-level field is mission_schema_version."
+    },
+    "mission": {
+      "type": "object",
+      "description": "Optional Pilot compatibility wrapper carrying the Mission envelope (mission_schema_version, mission_id, authorization, steps). The cloud package prefers normalized top-level fields and falls back to this wrapper only for missing fields."
+    },
+    "correlation": {
+      "type": "object",
+      "description": "Optional correlation block echoed from the caller; the normalized correlation id fields are also accepted at top level."
+    },
+    "policy_context": {
+      "type": "object",
+      "description": "Optional Pilot compatibility wrapper; policy_context.authorization is used only when top-level authorization is absent."
+    },
+    "device_context": {
+      "type": "object",
+      "description": "Optional device context map carried by Pilot envelopes; the normalized call fields are device_profile/device_capabilities/online/ready."
+    },
+    "catalog_version": {
+      "type": "string",
+      "enum": ["robot-capabilities/v1@1.0.0", "media-capabilities/v1@1.0.0"],
+      "description": "Combined catalog coordinate and exact file version used for this evaluation."
+    },
+    "capability_catalog": {
+      "type": "string",
+      "enum": ["robot-capabilities/v1", "media-capabilities/v1"],
+      "description": "Optional Plan envelope capability catalog major coordinate; combined with a bare SemVer catalog_version when both are supplied."
+    },
+    "adapter_version": { "type": "string" },
+    "device_profile": {
+      "type": ["string", "object"],
+      "description": "Optional brand/model profile identifier or profile object; the package treats it as opaque metadata."
+    },
+    "tenant_id": { "type": "string" },
+    "session_id": { "type": "string" },
+    "run_id": { "type": "string" },
+    "work_request_id": { "type": "string" },
+    "work_set_id": { "type": "string" },
+    "job_id": { "type": "string" },
+    "mission_id": { "type": "string" },
+    "plan_id": { "type": "string" },
+    "step_id": { "type": "string" },
+    "correlation_id": { "type": "string" },
+    "trace_ref": {
+      "type": "string",
+      "description": "Optional caller correlation reference reserved for audit; output trace_ref is derived deterministically from mission_id/plan_id/correlation_id and step_id."
+    },
+    "issued_by": { "type": "string" },
+    "sage_evaluation": { "type": "object" },
+    "device_id": { "type": "string", "minLength": 1 },
+    "edge_id": { "type": "string" },
+    "gateway_id": { "type": "string" },
+    "capability": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical capability id from the pinned versioned catalog, e.g. status.battery, navigation.goal, locomotion.stop."
+    },
+    "tool": {
+      "type": "string",
+      "enum": ["describe_fleet", "list_devices", "get_device_functions", "query_device", "invoke_device"],
+      "description": "Required for interactive capability calls and checked against catalog metadata. Optional in Mission-envelope steps where the tool is inferred from the catalog (read capabilities use query_device, actuation uses invoke_device)."
+    },
+    "risk": {
+      "type": "string",
+      "enum": ["read", "write", "stop", "media", "maintenance", "safety"],
+      "description": "Catalog class recomputed by the package; safety and emergency_stop are denied on Plan/Mission/tool paths."
+    },
+    "params": {
+      "type": "object",
+      "description": "SI-normalized capability parameters (metres, radians, m/s, rad/s, radians wrapped to (-pi, pi]). Unknown keys, missing required keys, wrong types and out-of-range values are denied with DENY_INVALID_PARAMS."
+    },
+    "canonical_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256 of canonical JSON {capability, device_id, params} per Agentic Foundation 00-contract section 5. Required for write/media/maintenance capability calls."
+    },
+    "expected_canonical_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Optional persisted confirmation/grant-bound hash. When present it must equal canonical_hash; a mismatch is denied with DENY_BAD_HASH."
+    },
+    "grant_id": {
+      "type": "string",
+      "description": "Reference to a Mission or interactive grant; never the raw secret or token."
+    },
+    "confirmed": {
+      "type": "boolean",
+      "description": "Interactive confirmation flag; unconfirmed cloud Plan writes return confirm_required and interactive edge writes require confirmed=true plus confirm_token_present=true (or a grant_id)."
+    },
+    "confirm_token_present": {
+      "type": "boolean",
+      "description": "Boolean presence marker only; raw confirmation tokens are never sent to Sage."
+    },
+    "device_capabilities": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Discovered capability set declared by the target device adapter. Required for read/write/media/maintenance capability calls; stop-class requests bypass this requirement."
+    },
+    "online": { "type": "boolean" },
+    "ready": { "type": "boolean" },
+    "battery_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "min_battery_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Optional policy threshold; when both battery_pct and min_battery_pct are present and battery_pct is lower, non-read actuation is denied with DENY_BATTERY_LOW."
+    },
+    "deadline": { "type": "string" },
+    "constraints": {
+      "type": "object",
+      "description": "Cloud Plan constraints; max_steps must be an integer in [1,3] and at least steps.length when present."
+    },
+    "tenant_policy": { "type": "object" },
+    "authorization": {
+      "type": "object",
+      "description": "Cloud Mission authorization input block (00-contract section 6).",
+      "properties": {
+        "mode": { "type": "string", "const": "mission_envelope" },
+        "decision_id": { "type": "string" },
+        "decision_version": { "type": "integer", "minimum": 0 },
+        "result": { "type": "string", "enum": ["allow", "deny", "confirm_required"] },
+        "trace_ref": { "type": "string" },
+        "grant_id": { "type": "string" }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Cloud Plan envelope steps (tool/args/read_only/confirmation_required) or normalized Mission authorization steps (capability/risk/params and optional per-step integrity fields).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step_id": { "type": "string", "minLength": 1 },
+          "tool": { "type": "string" },
+          "args": { "type": "object" },
+          "read_only": { "type": "boolean" },
+          "confirmation_required": { "type": "boolean" },
+          "capability": { "type": "string", "minLength": 1 },
+          "risk": { "type": "string" },
+          "params": { "type": "object" },
+          "canonical_hash": { "type": "string" },
+          "expected_canonical_hash": { "type": "string" }
+        }
+      }
+    }
+  }
+}
