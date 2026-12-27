@@ -5,7 +5,6 @@ package store_test
 
 import (
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/NereidAI/NereidSage/internal/store"
@@ -53,13 +52,8 @@ func TestMemoryStoreAuditNeverNull(t *testing.T) {
 	}
 }
 
-func TestSQLiteStoreRoundTrip(t *testing.T) {
-	path := t.TempDir() + "/sage.db"
-	s, err := store.OpenSQLite(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
+func TestPostgresStoreRoundTrip(t *testing.T) {
+	s := openTestStore(t)
 	if _, err := s.Put("rule", json.RawMessage(`{"v":1}`)); err != nil {
 		t.Fatal(err)
 	}
@@ -70,5 +64,4 @@ func TestSQLiteStoreRoundTrip(t *testing.T) {
 	if len(s.Evaluations()) != 1 {
 		t.Fatal("audit lost")
 	}
-	_ = os.Remove(path)
 }

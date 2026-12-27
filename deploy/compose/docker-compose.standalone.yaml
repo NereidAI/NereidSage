@@ -2,11 +2,29 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Standalone (cloud gate) instance: no EdgeX keeper, no message bus.
-# Same REST API, SQLite store and Zen engine as the EdgeX mode.
+# Same REST API and Zen engine as the EdgeX mode, backed by PostgreSQL.
+# The postgres service here is a single-instance stand-in for the
+# production cloud path (CNPG cluster); Sage only sees a DSN.
 # Run from the repository root:
 #   docker compose -f deploy/compose/docker-compose.standalone.yaml up -d --build
 # Set NEREIDSAGE_API_TOKEN in the environment or a .env file first.
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nereid-sage-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sage}
+      POSTGRES_DB: sage
+    volumes:
+      - nereid-sage-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sage"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   nereid-sage-standalone:
     build:
       context: ../../
@@ -18,14 +36,15 @@ services:
     pull_policy: build
     container_name: nereid-sage-standalone
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "${NEREIDSAGE_LISTEN_PORT:-59752}:59752"
-    volumes:
-      - nereid-sage-standalone-data:/app/data
     environment:
       - NEREIDSAGE_STANDALONE=true
       - NEREIDSAGE_LISTEN=:59752
-      - NEREIDSAGE_DB=/app/data/sage.db
+      - NEREIDSAGE_DATABASE_URL=postgres://sage:${POSTGRES_PASSWORD:-sage}@postgres:5432/sage?sslmode=disable
       - NEREIDSAGE_API_TOKEN=${NEREIDSAGE_API_TOKEN:?NEREIDSAGE_API_TOKEN is required}
     logging:
       driver: json-file
@@ -34,4 +53,4 @@ services:
         max-file: "3"
 
 volumes:
-  nereid-sage-standalone-data:
+  nereid-sage-postgres-data:

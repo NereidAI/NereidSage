@@ -7,9 +7,9 @@
 
 CREATE TABLE IF NOT EXISTS bindings (
     id          TEXT PRIMARY KEY,
-    enabled     INTEGER NOT NULL,
+    enabled     BOOLEAN NOT NULL,
     decision_id TEXT NOT NULL,
-    config      BLOB NOT NULL,
+    config      BYTEA NOT NULL,
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );

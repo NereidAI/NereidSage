@@ -43,7 +43,7 @@ In one sentence:
 | EdgeX App Service (Go, `app-functions-sdk-go`) evaluating Zen JDM decisions on EdgeX events | Stream processing, windows, aggregations, SQL — Zen is a decision engine, not eKuiper (see design §2) |
 | Rule management inside EdgeX: REST CRUD, versioning, validation, hot reload, test/dry-run, audit | A generic EdgeX plugin registry — EdgeX has none; management lives in this service |
 | Actions on a decision result: publish events, device commands, HTTP, agent invocation | Business logic in `NereidEdge` / `NereidAgent` — those stay separate products |
-| MCP server exposing decisions as tools, so agents can query rules | LLM safety decisions — emergency stop and safety interlocks stay deterministic, outside the model |
+| No MCP server in this repo: MCP tools (`evaluate_decision`, `list_decisions`, `get_decision`) live in `NereidAgent` | LLM safety decisions — emergency stop and safety interlocks stay deterministic, outside the model |
 
 ## Where to start
 

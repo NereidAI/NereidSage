@@ -6,7 +6,7 @@ package store
 import "encoding/json"
 
 // Store is the decision registry and audit-log contract. The in-memory
-// implementation backs tests; SQLiteStore is the production one.
+// implementation backs tests; PostgresStore is the production one.
 type Store interface {
 	Put(id string, jdm json.RawMessage) (Decision, error)
 	Activate(id string, version int) error

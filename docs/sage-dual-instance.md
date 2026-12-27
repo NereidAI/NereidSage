@@ -36,8 +36,28 @@ hit port 59752 actually reached a pre-existing EdgeX-mode instance;
 the standalone verification was re-run on a separate port.
 
 Standalone deployment: `deploy/compose/docker-compose.standalone.yaml`
-(persistent named volume `nereid-sage-standalone-data`, required
-`NEREIDSAGE_API_TOKEN`, no keeper dependency).
+(PostgreSQL sidecar, required `NEREIDSAGE_API_TOKEN`, no keeper
+dependency).
+
+### Storage: one PostgreSQL, two deployment shapes
+
+Both instances use PostgreSQL behind the same `internal/store`
+implementation and the same numbered migrations
+(`0001_init`, `0002_bindings`); the only difference is the DSN.
+SQLite is retired — no dual-dialect store.
+
+| Instance | PostgreSQL shape | Why |
+|---|---|---|
+| Cloud | **CNPG cluster** (CloudNativePG operator: HA, replication, backups) | Source of truth for all decision definitions |
+| Edge | Single-instance PostgreSQL (compose sidecar / local volume) | Offline re-evaluation; no operator, no replicas |
+
+Cloud vs edge data content differs (same schema, subset by role):
+the cloud holds `plan-gate` **and** `step-gate` definitions plus
+`plan-gate` evaluations; the edge holds only the synced `step-gate`
+plus its own `bindings`/`action_runs` and local evaluations.
+Sync filters the cloud backup to `EXPECTED` ids before restore, so
+`plan-gate` never lands on the edge. Existing SQLite databases are
+not migrated in place — re-import via the backup JSON.
 
 ## 3. Decisions
 

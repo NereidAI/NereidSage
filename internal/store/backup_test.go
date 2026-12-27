@@ -76,12 +76,8 @@ func TestBackupRejectsInvalidDocuments(t *testing.T) {
 	}
 }
 
-func TestSQLiteBackupRestoreAndMigrations(t *testing.T) {
-	path := t.TempDir() + "/sage.db"
-	s, err := store.OpenSQLite(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestPostgreSQLBackupRestoreAndMigrations(t *testing.T) {
+	s := openTestStore(t)
 	seedTwoDecisions(t, s)
 	backup := s.Backup()
 	if len(backup.Decisions) != 3 {
@@ -103,13 +99,8 @@ func TestSQLiteBackupRestoreAndMigrations(t *testing.T) {
 		t.Fatalf("writes after re-up fail: %v", err)
 	}
 
-	// Restore into a fresh database.
-	path2 := t.TempDir() + "/sage2.db"
-	dst, err := store.OpenSQLite(path2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer dst.Close()
+	// Restore into a fresh schema (same DSN, reset by the helper).
+	dst := openTestStore(t)
 	if err := dst.Restore(backup); err != nil {
 		t.Fatal(err)
 	}

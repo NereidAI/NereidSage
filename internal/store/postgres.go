@@ -9,26 +9,27 @@ import (
 	"fmt"
 	"time"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// SQLiteStore persists decisions and the audit log in an embedded SQLite
-// database (modernc.org/sqlite: pure Go, no CGO dependency of its own).
-// The binary itself still needs CGO because of the Zen binding, but the
-// store does not add a second native dependency. Migrations are numbered
-// and paired up/down; call Migrate explicitly, never at import time.
-type SQLiteStore struct {
+// PostgresStore persists decisions and the audit log in PostgreSQL
+// (pgx v5 stdlib driver). Cloud runs a CNPG cluster; edge runs a
+// single-instance PostgreSQL — the DSN is the only difference.
+// Migrations are numbered and paired up/down; call Migrate
+// explicitly, never at import time.
+type PostgresStore struct {
 	db *sql.DB
 }
 
-// OpenSQLite opens (creating if needed) the database at path and runs
-// migrations.
-func OpenSQLite(path string) (*SQLiteStore, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
+// OpenPostgres opens the PostgreSQL database at dsn and runs
+// migrations. The database must already exist; CNPG/edge compose
+// provision it before this runs.
+func OpenPostgres(dsn string) (*PostgresStore, error) {
+	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return nil, err
 	}
-	s := &SQLiteStore{db: db}
+	s := &PostgresStore{db: db}
 	if err := s.Migrate(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
@@ -36,28 +37,28 @@ func OpenSQLite(path string) (*SQLiteStore, error) {
 	return s, nil
 }
 
-func (s *SQLiteStore) Put(id string, jdm json.RawMessage) (Decision, error) {
+func (s *PostgresStore) Put(id string, jdm json.RawMessage) (Decision, error) {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return Decision{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	var next int
-	err = tx.QueryRow(`SELECT COALESCE(MAX(version), 0) + 1 FROM decisions WHERE id = ?`, id).Scan(&next)
+	err = tx.QueryRow(`SELECT COALESCE(MAX(version), 0) + 1 FROM decisions WHERE id = $1`, id).Scan(&next)
 	if err != nil {
 		return Decision{}, err
 	}
 	d := Decision{ID: id, Version: next, Status: StatusDisabled, JDM: append([]byte(nil), jdm...), CreatedAt: time.Now().UTC()}
-	if _, err := tx.Exec(`INSERT INTO decisions (id, version, status, jdm, created_at) VALUES (?, ?, ?, ?, ?)`,
+	if _, err := tx.Exec(`INSERT INTO decisions (id, version, status, jdm, created_at) VALUES ($1, $2, $3, $4, $5)`,
 		id, next, d.Status, d.JDM, d.CreatedAt.Format(time.RFC3339)); err != nil {
 		return Decision{}, err
 	}
 	if next == 1 {
 		d.Status = StatusActive
-		if _, err := tx.Exec(`INSERT OR REPLACE INTO active_pointers (id, version) VALUES (?, ?)`, id, next); err != nil {
+		if _, err := tx.Exec(`INSERT INTO active_pointers (id, version) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version`, id, next); err != nil {
 			return Decision{}, err
 		}
-		if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ? AND version = ?`, StatusActive, id, next); err != nil {
+		if _, err := tx.Exec(`UPDATE decisions SET status = $1 WHERE id = $2 AND version = $3`, StatusActive, id, next); err != nil {
 			return Decision{}, err
 		}
 	}
@@ -67,44 +68,44 @@ func (s *SQLiteStore) Put(id string, jdm json.RawMessage) (Decision, error) {
 	return d, nil
 }
 
-func (s *SQLiteStore) Activate(id string, version int) error {
+func (s *PostgresStore) Activate(id string, version int) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ?`, StatusDisabled, id); err != nil {
+	if _, err := tx.Exec(`UPDATE decisions SET status = $1 WHERE id = $2`, StatusDisabled, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ? AND version = ?`, StatusActive, id, version); err != nil {
+	if _, err := tx.Exec(`UPDATE decisions SET status = $1 WHERE id = $2 AND version = $3`, StatusActive, id, version); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT OR REPLACE INTO active_pointers (id, version) VALUES (?, ?)`, id, version); err != nil {
+	if _, err := tx.Exec(`INSERT INTO active_pointers (id, version) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version`, id, version); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func (s *SQLiteStore) Deactivate(id string) error {
+func (s *PostgresStore) Deactivate(id string) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.Exec(`UPDATE decisions SET status = ? WHERE id = ?`, StatusDisabled, id); err != nil {
+	if _, err := tx.Exec(`UPDATE decisions SET status = $1 WHERE id = $2`, StatusDisabled, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM active_pointers WHERE id = ?`, id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM active_pointers WHERE id = $1`, id); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
 // GetVersion returns a specific retained version.
-func (s *SQLiteStore) GetVersion(id string, version int) (Decision, error) {
+func (s *PostgresStore) GetVersion(id string, version int) (Decision, error) {
 	var d Decision
 	var created string
-	err := s.db.QueryRow(`SELECT id, version, status, jdm, created_at FROM decisions WHERE id = ? AND version = ?`, id, version).
+	err := s.db.QueryRow(`SELECT id, version, status, jdm, created_at FROM decisions WHERE id = $1 AND version = $2`, id, version).
 		Scan(&d.ID, &d.Version, &d.Status, &d.JDM, &created)
 	if err != nil {
 		return Decision{}, fmt.Errorf("%w: %s v%d", ErrNotFound, id, version)
@@ -113,10 +114,10 @@ func (s *SQLiteStore) GetVersion(id string, version int) (Decision, error) {
 	return d, nil
 }
 
-func (s *SQLiteStore) Get(id string) (Decision, error) {
+func (s *PostgresStore) Get(id string) (Decision, error) {
 	var d Decision
 	var created string
-	err := s.db.QueryRow(`SELECT id, version, status, jdm, created_at FROM decisions WHERE id = ? AND version = (SELECT version FROM active_pointers WHERE id = ?)`, id, id).Scan(&d.ID, &d.Version, &d.Status, &d.JDM, &created)
+	err := s.db.QueryRow(`SELECT id, version, status, jdm, created_at FROM decisions WHERE id = $1 AND version = (SELECT version FROM active_pointers WHERE id = $2)`, id, id).Scan(&d.ID, &d.Version, &d.Status, &d.JDM, &created)
 	if err != nil {
 		return Decision{}, fmt.Errorf("%w: %s", ErrNotFound, id)
 	}
@@ -124,7 +125,7 @@ func (s *SQLiteStore) Get(id string) (Decision, error) {
 	return d, nil
 }
 
-func (s *SQLiteStore) List() []Decision {
+func (s *PostgresStore) List() []Decision {
 	rows, err := s.db.Query(`SELECT d.id, d.version, d.status, d.jdm, d.created_at FROM decisions d JOIN active_pointers p ON d.id = p.id AND d.version = p.version ORDER BY d.id`)
 	if err != nil {
 		return []Decision{}
@@ -142,27 +143,27 @@ func (s *SQLiteStore) List() []Decision {
 	return out
 }
 
-func (s *SQLiteStore) LatestVersion(id string) (int, error) {
+func (s *PostgresStore) LatestVersion(id string) (int, error) {
 	var v int
-	err := s.db.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM decisions WHERE id = ?`, id).Scan(&v)
+	err := s.db.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM decisions WHERE id = $1`, id).Scan(&v)
 	if err != nil || v == 0 {
 		return 0, fmt.Errorf("%w: %s", ErrNotFound, id)
 	}
 	return v, nil
 }
 
-func (s *SQLiteStore) Record(decisionID string, version int, bindingID, eventID string, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation {
+func (s *PostgresStore) Record(decisionID string, version int, bindingID, eventID string, input json.RawMessage, output json.RawMessage, durationMs int64, trace json.RawMessage) Evaluation {
 	e := Evaluation{ID: fmt.Sprintf("eval-%d-%d", time.Now().UnixNano(), version), DecisionID: decisionID, Version: version, BindingID: bindingID, EventID: eventID, DurationMs: durationMs, Output: output, Trace: trace, CreatedAt: time.Now().UTC()}
 	// Input hash is computed by the caller-facing helper in store.go;
 	// here we recompute identically.
 	sum := hashInput(input)
 	e.InputHash = sum
-	_, _ = s.db.Exec(`INSERT INTO evaluations (id, decision_id, version, binding_id, event_id, input_hash, output, duration_ms, trace, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, _ = s.db.Exec(`INSERT INTO evaluations (id, decision_id, version, binding_id, event_id, input_hash, output, duration_ms, trace, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		e.ID, decisionID, version, bindingID, eventID, e.InputHash, output, durationMs, trace, e.CreatedAt.Format(time.RFC3339))
 	return e
 }
 
-func (s *SQLiteStore) Evaluations() []Evaluation {
+func (s *PostgresStore) Evaluations() []Evaluation {
 	rows, err := s.db.Query(`SELECT id, decision_id, version, COALESCE(binding_id,''), COALESCE(event_id,''), input_hash, output, duration_ms, trace, created_at FROM evaluations ORDER BY created_at DESC, id DESC`)
 	if err != nil {
 		return []Evaluation{}
@@ -184,6 +185,6 @@ func (s *SQLiteStore) Evaluations() []Evaluation {
 }
 
 // DB exposes the underlying handle for companion stores (binding store).
-func (s *SQLiteStore) DB() *sql.DB { return s.db }
+func (s *PostgresStore) DB() *sql.DB { return s.db }
 
-func (s *SQLiteStore) Close() error { return s.db.Close() }
+func (s *PostgresStore) Close() error { return s.db.Close() }

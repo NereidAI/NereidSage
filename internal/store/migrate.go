@@ -27,12 +27,12 @@ const createMigrationsTable = `CREATE TABLE IF NOT EXISTS schema_migrations (
 // Migrate applies every pending up migration in version order. Each
 // migration (DDL plus its schema_migrations row) commits in one
 // transaction. It is safe to call on an already-migrated database.
-func (s *SQLiteStore) Migrate() error {
+func (s *PostgresStore) Migrate() error {
 	return s.Up()
 }
 
 // Up is the explicit name for Migrate.
-func (s *SQLiteStore) Up() error {
+func (s *PostgresStore) Up() error {
 	if _, err := s.db.Exec(createMigrationsTable); err != nil {
 		return err
 	}
@@ -57,12 +57,12 @@ func (s *SQLiteStore) Up() error {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(string(sqlBytes)); err != nil {
+		if err := execStatements(tx, string(sqlBytes)); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("migration %04d up: %w", v, err)
 		}
 		if _, err := tx.Exec(
-			`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`,
+			`INSERT INTO schema_migrations (version, applied_at) VALUES ($1, $2)`,
 			v, time.Now().UTC().Format(time.RFC3339)); err != nil {
 			_ = tx.Rollback()
 			return err
@@ -77,7 +77,7 @@ func (s *SQLiteStore) Up() error {
 // MigrateDownTo rolls back migrations above target (0 = all the way
 // down). Intended for tests and controlled operator rollback; the
 // application never calls it on the normal boot path.
-func (s *SQLiteStore) MigrateDownTo(target int) error {
+func (s *PostgresStore) MigrateDownTo(target int) error {
 	applied, err := appliedVersions(s.db)
 	if err != nil {
 		return err
@@ -100,15 +100,30 @@ func (s *SQLiteStore) MigrateDownTo(target int) error {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(string(sqlBytes)); err != nil {
+		if err := execStatements(tx, string(sqlBytes)); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("migration %04d down: %w", v, err)
 		}
-		if _, err := tx.Exec(`DELETE FROM schema_migrations WHERE version = ?`, v); err != nil {
+		if _, err := tx.Exec(`DELETE FROM schema_migrations WHERE version = $1`, v); err != nil {
 			_ = tx.Rollback()
 			return err
 		}
 		if err := tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// execStatements runs a migration file one statement at a time: the
+// pgx driver rejects multi-statement batches inside a transaction.
+// Migration files contain no semicolons inside string literals.
+func execStatements(tx *sql.Tx, sqlText string) error {
+	for _, stmt := range strings.Split(sqlText, ";") {
+		if strings.TrimSpace(stmt) == "" {
+			continue
+		}
+		if _, err := tx.Exec(stmt); err != nil {
 			return err
 		}
 	}

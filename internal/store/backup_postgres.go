@@ -9,7 +9,7 @@ import (
 )
 
 // Backup reads every retained decision version and all active pointers.
-func (s *SQLiteStore) Backup() Backup {
+func (s *PostgresStore) Backup() Backup {
 	out := Backup{
 		Format:        BackupFormat,
 		FormatVersion: BackupFormatVersion,
@@ -45,7 +45,7 @@ func (s *SQLiteStore) Backup() Backup {
 
 // Restore replaces all decision rows and active pointers with the backup
 // in one transaction. The evaluation audit log is preserved.
-func (s *SQLiteStore) Restore(b Backup) error {
+func (s *PostgresStore) Restore(b Backup) error {
 	if err := b.Validate(); err != nil {
 		return err
 	}
@@ -71,13 +71,13 @@ func (s *SQLiteStore) Restore(b Backup) error {
 			created = time.Now().UTC()
 		}
 		if _, err := tx.Exec(
-			`INSERT INTO decisions (id, version, status, jdm, created_at) VALUES (?, ?, ?, ?, ?)`,
+			`INSERT INTO decisions (id, version, status, jdm, created_at) VALUES ($1, $2, $3, $4, $5)`,
 			d.ID, d.Version, status, []byte(d.JDM), created.UTC().Format(time.RFC3339)); err != nil {
 			return fmt.Errorf("insert %q v%d: %w", d.ID, d.Version, err)
 		}
 	}
 	for id, v := range b.Active {
-		if _, err := tx.Exec(`INSERT INTO active_pointers (id, version) VALUES (?, ?)`, id, v); err != nil {
+		if _, err := tx.Exec(`INSERT INTO active_pointers (id, version) VALUES ($1, $2)`, id, v); err != nil {
 			return err
 		}
 	}
