@@ -9,6 +9,10 @@ FROM ${BASE} AS builder
 ARG VERSION=0.0.0-dev
 ARG GIT_SHA=unknown
 ARG BUILD_DATE=""
+# Empty default preserves the Go toolchain's upstream proxy; regional or
+# air-gapped builds inject GOPROXY via the environment or a build argument.
+ARG GOPROXY=""
+ENV GOPROXY=${GOPROXY}
 
 WORKDIR /build
 COPY go.mod go.sum ./

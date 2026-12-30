@@ -29,6 +29,7 @@ services:
       args:
         VERSION: ${NEREIDSAGE_VERSION:-0.0.0-dev}
         GIT_SHA: ${GIT_SHA:-dev}
+        GOPROXY: ${GOPROXY:-}
     image: ghcr.io/nereidai/nereidsage:${NEREIDSAGE_VERSION:-0.0.0-dev}
     pull_policy: build
     command: ["-cp=keeper.http://edgex-core-keeper:59890", "--registry"]
