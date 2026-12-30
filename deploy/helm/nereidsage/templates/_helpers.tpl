@@ -59,3 +59,19 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- .Values.actionTokens.existingSecret -}}
 {{- end -}}
 {{- end -}}
+
+{{- define "nereidsage.pgFullname" -}}
+{{- printf "%s-pg" (include "nereidsage.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "nereidsage.pgSecretName" -}}
+{{- if .Values.postgres.managed.enabled -}}
+{{- printf "%s-pg-credentials" (include "nereidsage.fullname" .) -}}
+{{- else -}}
+{{- .Values.postgres.existingSecret -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "nereidsage.databaseHost" -}}
+{{- printf "%s.%s.svc.cluster.local" (include "nereidsage.pgFullname" .) .Release.Namespace -}}
+{{- end -}}

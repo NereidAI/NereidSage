@@ -37,5 +37,12 @@ confirmation_token_env is not present is recorded as "blocked" and never
 calls core-command. The token is a Sage-side arming gate, not a safety
 interlock.
 
-The embedded SQLite store requires one replica and persists at
-{{ .Values.persistence.mountPath }}/sage.db.
+{{- if .Values.postgres.enabled }}
+The decision store is the bundled single-instance PostgreSQL
+"{{ include "nereidsage.pgFullname" . }}" (not CloudNativePG); the app
+connects with the "{{ include "nereidsage.pgSecretName" . }}" credentials
+Secret. Decisions are restored from the cloud via the backup/sync API.
+{{- else }}
+The bundled PostgreSQL is disabled; make sure NEREIDSAGE_DATABASE_URL is
+supplied through .Values.env.
+{{- end }}

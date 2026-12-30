@@ -11,10 +11,11 @@ edgex:
   coreCommandUrl: "http://edgex-core-command.edgex.svc.cluster.local:59882"
   securitySecretStore: false
 
-persistence:
-  # k3s local-path is node-local and matches the single-replica SQLite model.
-  storageClass: local-path
-  size: 2Gi
+postgres:
+  storage:
+    # k3s local-path is node-local and matches the single-instance PG model.
+    storageClass: local-path
+    size: 2Gi
 
 auth:
   # Create this secret out-of-band; never put the real token in a tracked

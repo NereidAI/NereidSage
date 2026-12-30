@@ -1,11 +1,12 @@
 # NereidSage Helm chart
 
-Deploys NereidSage on Kubernetes/k3s. The chart runs one replica because the
-service persists decisions, bindings, audits and migrations in embedded
-SQLite. By default the data directory is a pod-local `emptyDir`: the edge
-instance is a replica of the cloud gate, and its decisions are restored
-from the cloud via the backup/sync API. Set `persistence.type: pvc` only
-when the edge node needs durability without re-sync.
+Deploys NereidSage on Kubernetes/k3s. The chart runs the EdgeX App Service
+as one replica in front of a **bundled single-instance PostgreSQL**
+(`postgres:16-alpine` with a RWO PVC and a ClusterIP Service). The edge
+database is plain PostgreSQL, not CloudNativePG; the cloud gate uses CNPG.
+Edge decisions are restored from the cloud via the backup/sync API. To use
+an operator-managed PostgreSQL instead, set `postgres.enabled=false` and
+supply `NEREIDSAGE_DATABASE_URL` through `env`.
 
 EdgeX 4.0 is a prerequisite, not a chart dependency. The cluster must
 already provide core-keeper (configuration/registry), core-data,
@@ -14,10 +15,21 @@ prerequisites are installed separately.
 
 ## Install
 
-Create the API token secret:
+Create the database credentials secret (`kubernetes.io/basic-auth`, keys
+`username` and `password`; use a URL-safe password because it is embedded
+in the DSN):
 
 ```bash
 kubectl create namespace nereidsage
+kubectl -n nereidsage create secret generic nereidsage-pg-credentials \
+  --type=kubernetes.io/basic-auth \
+  --from-literal=username=sage \
+  --from-literal=password="$(openssl rand -hex 24)"
+```
+
+Create the API token secret:
+
+```bash
 kubectl -n nereidsage create secret generic nereidsage-api \
   --from-literal=NEREIDSAGE_API_TOKEN="$(openssl rand -hex 32)"
 ```
@@ -81,8 +93,9 @@ or internal registry hostnames.
 
 ## Current limits
 
-- One replica; no clustering or horizontal scale. Edge data is pod-local
-  by default (`emptyDir`) and restorable via sync; PVC is opt-in.
+- The bundled database is a single PostgreSQL replica with one RWO PVC;
+  there is no replication or automated backup. Re-sync from the cloud via
+  the backup/sync API after node or volume loss.
 - The default configuration targets an EdgeX 4.0 stack with the EdgeX secret
   store disabled. EdgeX secret-store authentication and OpenTelemetry export
   remain hardening work.

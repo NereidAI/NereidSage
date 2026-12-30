@@ -2,6 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 
 services:
+  # Single-instance edge PostgreSQL (not CNPG). The Sage service only sees
+  # a DSN; the cloud deployment uses CNPG instead.
+  nereidsage-postgres:
+    image: postgres:16-alpine
+    container_name: nereid-sage-edge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sage}
+      POSTGRES_DB: sage
+    volumes:
+      - nereidsage-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sage -d sage"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - edgex-network
+
   nereid-sage:
     build:
       context: ../../
@@ -14,10 +34,11 @@ services:
     command: ["-cp=keeper.http://edgex-core-keeper:59890", "--registry"]
     container_name: nereid-sage
     restart: unless-stopped
+    depends_on:
+      nereidsage-postgres:
+        condition: service_healthy
     ports:
       - "59752:59752"
-    volumes:
-      - nereid-sage-data:/app/data
     env_file:
       - path: ../../.env
         required: false
@@ -26,7 +47,7 @@ services:
       - WRITABLE_LOGLEVEL=INFO
       - EDGEX_OVERWRITE_CONFIG=true
       - SERVICE_HOST=0.0.0.0
-      - NEREIDSAGE_DB=/app/data/sage.db
+      - NEREIDSAGE_DATABASE_URL=postgres://sage:${POSTGRES_PASSWORD:-sage}@nereidsage-postgres:5432/sage?sslmode=disable
       - NEREIDSAGE_API_TOKEN=${NEREIDSAGE_API_TOKEN:-}
       - CORE_COMMAND_URL=${CORE_COMMAND_URL:-http://edgex-core-command:59882}
     logging:
@@ -43,4 +64,4 @@ networks:
     name: edgex_edgex-network
 
 volumes:
-  nereid-sage-data:
+  nereidsage-pg-data:
