@@ -6,9 +6,10 @@ name: nereidsage-cloud
 description: |
   NereidSage cloud gate: the standalone (NEREIDSAGE_STANDALONE=true)
   instance used by NereidPilot for whole-Plan evaluation. Plain HTTP
-  management API, embedded SQLite on a single-replica PVC, no EdgeX
-  keeper, no message bus. This chart does not install EdgeX; the
-  edge instance remains the EdgeX App Service chart.
+  management API backed by a CloudNativePG PostgreSQL cluster, no EdgeX
+  keeper, no message bus. This chart does not install EdgeX or the
+  CloudNativePG operator; the edge instance remains the EdgeX App
+  Service chart.
 type: application
 # Tracked sources keep the rolling-dev identity. Release packaging
 # injects the bare SemVer from the signed v* git tag with:

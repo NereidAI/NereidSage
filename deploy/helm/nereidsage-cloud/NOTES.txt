@@ -31,5 +31,12 @@ WARNING: management API authentication is disabled (auth.disabled=true).
 Use this only in an isolated development cluster.
 {{- end }}
 
-The embedded SQLite store requires one replica and persists at
-{{ .Values.persistence.mountPath }}/sage.db.
+{{- if .Values.postgresql.enabled }}
+The decision store is the CloudNativePG Cluster
+"{{ include "nereidsage-cloud.pgFullname" . }}"; the application connects
+to its -rw Service using the "{{ include "nereidsage-cloud.pgSecretName" . }}"
+credentials Secret.
+{{- else }}
+PostgreSQL is expected externally; make sure NEREIDSAGE_DATABASE_URL is
+supplied through .Values.env.
+{{- end }}
