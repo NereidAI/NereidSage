@@ -56,7 +56,9 @@ In one sentence:
 3. [`docs/agentic-foundation-v0.0.1-handoff.md`](docs/agentic-foundation-v0.0.1-handoff.md)
    — Agent/Pilot API handoff, decision versions, provisioning status,
    canonical-hash parity, and stop availability boundary.
-4. [`deploy/compose/docker-compose.standalone.yaml`](deploy/compose/docker-compose.standalone.yaml)
+4. [`docs/pitfalls.md`](docs/pitfalls.md) — recurring deployment, restore,
+   build-network, and EdgeX binding traps with permanent rules.
+5. [`deploy/compose/docker-compose.standalone.yaml`](deploy/compose/docker-compose.standalone.yaml)
    — standalone cloud gate with a PostgreSQL sidecar (set
    `NEREIDSAGE_API_TOKEN` and `NEREIDSAGE_DATABASE_URL` first).
 
