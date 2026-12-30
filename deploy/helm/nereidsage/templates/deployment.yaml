@@ -2,9 +2,6 @@
 Copyright (C) 2026 NereidAI
 SPDX-License-Identifier: Apache-2.0
 */ -}}
-{{- if gt (int .Values.replicaCount) 1 }}
-{{- fail "replicaCount must be 1: embedded SQLite does not support multiple writers" }}
-{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,9 +11,6 @@ metadata:
     app.kubernetes.io/component: app
 spec:
   replicas: {{ .Values.replicaCount }}
-  strategy:
-    # SQLite is RWO; recreate avoids two pods competing for the volume.
-    type: Recreate
   selector:
     matchLabels:
 {{ include "nereidsage.selectorLabels" . | indent 6 }}
@@ -32,6 +26,9 @@ spec:
         {{- if .Values.actionTokens.data }}
         checksum/action-secret: {{ include (print $.Template.BasePath "/secret-action-tokens.yaml") . | sha256sum }}
         {{- end }}
+        {{- if and .Values.postgres.enabled .Values.postgres.managed.enabled }}
+        checksum/pg-secret: {{ include (print $.Template.BasePath "/secret-pg.yaml") . | sha256sum }}
+        {{- end }}
 {{- with .Values.podAnnotations }}
 {{ toYaml . | indent 8 }}
 {{- end }}
@@ -44,6 +41,18 @@ spec:
       {{- end }}
       securityContext:
 {{ toYaml .Values.podSecurityContext | indent 8 }}
+      {{- if .Values.postgres.enabled }}
+      initContainers:
+        # Mirror the compose depends_on healthcheck: do not start the app
+        # (which fails fast on an unreachable store) until PG accepts conns.
+        - name: wait-for-postgres
+          image: {{ printf "%s/%s:%s" .Values.postgres.image.registry .Values.postgres.image.repository .Values.postgres.image.tag | quote }}
+          imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - 'until pg_isready -h {{ include "nereidsage.databaseHost" . }} -p 5432 -U {{ .Values.postgres.username }} -d {{ .Values.postgres.database }}; do echo "waiting for {{ include "nereidsage.pgFullname" . }}"; sleep 2; done'
+      {{- end }}
       containers:
         - name: nereidsage
           image: {{ include "nereidsage.image" . }}
@@ -63,8 +72,22 @@ spec:
               containerPort: {{ .Values.service.port | int }}
               protocol: TCP
           env:
-            - name: NEREIDSAGE_DB
-              value: {{ printf "%s/sage.db" .Values.persistence.mountPath | quote }}
+            {{- if .Values.postgres.enabled }}
+            # Compose the DSN from the basic-auth Secret; $(VAR) expansion
+            # only references variables defined earlier in this list.
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nereidsage.pgSecretName" . }}
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nereidsage.pgSecretName" . }}
+                  key: password
+            - name: NEREIDSAGE_DATABASE_URL
+              value: {{ printf "postgres://$(PGUSER):$(PGPASSWORD)@%s:5432/%s?sslmode=%s" (include "nereidsage.databaseHost" .) .Values.postgres.database .Values.postgres.sslmode | quote }}
+            {{- end }}
             - name: SERVICE_HOST
               value: {{ .Values.edgex.serviceHost | quote }}
             - name: EDGEX_SECURITY_SECRET_STORE
@@ -117,17 +140,6 @@ spec:
 {{ toYaml .Values.resources | indent 12 }}
           securityContext:
 {{ toYaml .Values.securityContext | indent 12 }}
-          volumeMounts:
-            - name: data
-              mountPath: {{ .Values.persistence.mountPath | quote }}
-      volumes:
-        - name: data
-          {{- if eq .Values.persistence.type "pvc" }}
-          persistentVolumeClaim:
-            claimName: {{ .Values.persistence.existingClaim | default (include "nereidsage.fullname" .) | quote }}
-          {{- else }}
-          emptyDir: {}
-          {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
 {{ toYaml . | indent 8 }}

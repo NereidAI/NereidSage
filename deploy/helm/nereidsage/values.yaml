@@ -9,9 +9,9 @@
 nameOverride: ""
 fullnameOverride: ""
 
-# NereidSage uses embedded SQLite on a ReadWriteOnce volume. Do not increase
-# replicaCount until the state store supports multiple writers; the chart
-# fails rendering for replicaCount > 1.
+# The edge gate is a stateless EdgeX App Service in front of a single
+# PostgreSQL instance (see postgres below). One replica is the default
+# because every replica uses the same EdgeX MQTT client id.
 replicaCount: 1
 
 image:
@@ -99,20 +99,50 @@ actionTokens:
   # data:
   #   SAGE_CONFIRM_TEMPERATURE: "replace-me"
 
-# Edge instances are replicas of the cloud gate: decisions are restored
-# from the cloud via the backup/sync API, so the default is a pod-local
-# emptyDir (survives pod restarts, lost on pod deletion). Set type: pvc
-# only when the edge node needs durability without re-sync.
-persistence:
-  type: emptyDir # emptyDir | pvc
-  # Use an existing PVC instead of creating one (pvc type only).
-  existingClaim: ""
-  # Empty uses the cluster default StorageClass (pvc type only).
-  storageClass: ""
-  accessModes:
-    - ReadWriteOnce
-  size: 1Gi
-  mountPath: /app/data
+# Edge store: one plain PostgreSQL instance, explicitly NOT CloudNativePG.
+# The gate binary is PostgreSQL-only and reads NEREIDSAGE_DATABASE_URL.
+# By default the chart runs a single postgres:16 Deployment with a RWO PVC
+# and a ClusterIP Service; edge decisions are restored from the cloud via
+# the backup/sync API. Set postgres.enabled=false and supply
+# NEREIDSAGE_DATABASE_URL through .Values.env to use an operator-managed
+# PostgreSQL instance instead.
+postgres:
+  enabled: true
+  image:
+    registry: docker.io
+    repository: library/postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  database: sage
+  username: sage
+  # Operator-managed kubernetes.io/basic-auth Secret with keys "username"
+  # and "password", created before installation:
+  #   kubectl -n <ns> create secret generic nereidsage-pg-credentials \
+  #     --type=kubernetes.io/basic-auth \
+  #     --from-literal=username=sage \
+  #     --from-literal=password="$(openssl rand -hex 24)"
+  # Use a URL-safe password because it is embedded in the DSN.
+  existingSecret: "nereidsage-pg-credentials"
+  # Chart-managed development Secret. Supply managed.password through an
+  # untracked -f file for anything shared.
+  managed:
+    enabled: false
+    password: ""
+  # The bundled database is cluster-internal plain TCP; TLS is off, the
+  # same shape as the edge docker-compose service.
+  sslmode: disable
+  storage:
+    size: 2Gi
+    # Empty uses the cluster default StorageClass (local-path on k3s).
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    # Use an existing PVC instead of creating one.
+    existingClaim: ""
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 resources:
   requests:

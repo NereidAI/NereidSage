@@ -1,0 +1,22 @@
+{{- /*
+Copyright (C) 2026 NereidAI
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+{{- if and .Values.postgres.enabled (not .Values.postgres.storage.existingClaim) -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "nereidsage.pgFullname" . }}
+  labels:
+{{ include "nereidsage.labels" . | indent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  accessModes:
+{{ toYaml .Values.postgres.storage.accessModes | indent 4 }}
+  {{- with .Values.postgres.storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.postgres.storage.size | quote }}
+{{- end -}}

@@ -7,7 +7,8 @@ description: |
   NereidSage is an EdgeX 4.0 application service that embeds the Zen
   Engine for deterministic, auditable single-event JDM decisions. The
   chart deploys the management REST API, EdgeX event pipeline, trigger
-  bindings, action executor and embedded SQLite database as one replica.
+  bindings, action executor and a bundled single-instance PostgreSQL
+  database as one replica (plain PostgreSQL, not CloudNativePG).
 type: application
 # Tracked sources keep the rolling-dev identity. Release packaging injects
 # the bare SemVer from the signed v* git tag with:
