@@ -38,6 +38,18 @@ spec:
       {{- end }}
       securityContext:
 {{ toYaml .Values.podSecurityContext | indent 8 }}
+      {{- if .Values.postgresql.enabled }}
+      initContainers:
+        # Do not start the app (which fails fast on an unreachable store)
+        # until the CNPG -rw Service accepts connections.
+        - name: wait-for-postgres
+          image: {{ .Values.postgresql.imageName | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - 'until pg_isready -h {{ include "nereidsage-cloud.databaseHost" . }} -p 5432 -U {{ .Values.postgresql.username }} -d {{ .Values.postgresql.database }}; do echo "waiting for {{ include "nereidsage-cloud.pgFullname" . }}"; sleep 2; done'
+      {{- end }}
       containers:
         - name: nereidsage-cloud
           image: {{ include "nereidsage-cloud.image" . }}
