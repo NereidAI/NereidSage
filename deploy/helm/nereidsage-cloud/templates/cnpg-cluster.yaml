@@ -1,0 +1,45 @@
+{{- /*
+Copyright (C) 2026 NereidAI
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+{{- if .Values.postgresql.enabled -}}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "nereidsage-cloud.pgFullname" . }}
+  labels:
+{{ include "nereidsage-cloud.labels" . | indent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  instances: {{ .Values.postgresql.instances }}
+  imageName: {{ .Values.postgresql.imageName | quote }}
+  bootstrap:
+    initdb:
+      database: {{ .Values.postgresql.database | quote }}
+      owner: {{ .Values.postgresql.username | quote }}
+      secret:
+        name: {{ include "nereidsage-cloud.pgSecretName" . }}
+  storage:
+    size: {{ .Values.postgresql.storage.size | quote }}
+    {{- with .Values.postgresql.storage.storageClass }}
+    storageClass: {{ . | quote }}
+    {{- end }}
+  {{- with .Values.postgresql.resources }}
+  resources:
+{{ toYaml . | indent 4 }}
+  {{- end }}
+  {{- if or .Values.postgresql.nodeSelector .Values.postgresql.tolerations .Values.postgresql.affinity }}
+  affinity:
+    {{- with .Values.postgresql.nodeSelector }}
+    nodeSelector:
+{{ toYaml . | indent 6 }}
+    {{- end }}
+    {{- with .Values.postgresql.tolerations }}
+    tolerations:
+{{ toYaml . | indent 6 }}
+    {{- end }}
+    {{- with .Values.postgresql.affinity }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- end }}
+{{- end -}}

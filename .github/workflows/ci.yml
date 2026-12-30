@@ -57,6 +57,8 @@ jobs:
         with:
           version: v3.18.3
       - run: make helm-lint helm-template
+      - name: Lint and render the cloud (CNPG) chart
+        run: make helm-lint helm-template CHART_DIR=deploy/helm/nereidsage-cloud RELEASE=nereidsage-cloud NAMESPACE=nereidsage-cloud
 
   image:
     name: Package multi-arch image

@@ -8,8 +8,8 @@
 nameOverride: ""
 fullnameOverride: ""
 
-# Embedded SQLite on a ReadWriteOnce volume: one replica only. The
-# chart fails rendering for replicaCount > 1.
+# The gate is a stateless Deployment in front of PostgreSQL; one replica
+# is the default, but multiple replicas against the same database work.
 replicaCount: 1
 
 image:
@@ -59,19 +59,55 @@ auth:
     enabled: false
     apiToken: ""
 
-# Extra non-secret environment variables.
+# Extra non-secret environment variables. Use this to point the app at an
+# external PostgreSQL when postgresql.enabled=false, e.g.
+#   env:
+#     - name: NEREIDSAGE_DATABASE_URL
+#       valueFrom:
+#         secretKeyRef: { name: my-dsn, key: dsn }
 env: []
 
-persistence:
+# PostgreSQL is the only supported store. When enabled (default) the chart
+# renders a CloudNativePG Cluster and wires the Deployment to its -rw
+# Service using credentials from a kubernetes.io/basic-auth Secret.
+# The CloudNativePG operator must already be installed in the cluster:
+#   https://cloudnative-pg.io/documentation/current/installation_upgrade/
+postgresql:
   enabled: true
-  # Use an existing PVC instead of creating one.
-  existingClaim: ""
-  # Empty uses the cluster default StorageClass (local-path here).
-  storageClass: ""
-  accessModes:
-    - ReadWriteOnce
-  size: 1Gi
-  mountPath: /app/data
+  # Override the CNPG Cluster name ("<fullname>-pg" by default).
+  nameOverride: ""
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.4
+  database: sage
+  # Role/database owner; must match the username in the credentials Secret.
+  username: sage
+  # Operator-managed basic-auth Secret with keys "username" and "password",
+  # created before installation:
+  #   kubectl -n <ns> create secret generic nereidsage-cloud-pg-credentials \
+  #     --type=kubernetes.io/basic-auth \
+  #     --from-literal=username=sage \
+  #     --from-literal=password="$(openssl rand -hex 24)"
+  # The password must be URL-safe (hex/base64url) because it is embedded in
+  # the NEREIDSAGE_DATABASE_URL DSN.
+  existingSecret: "nereidsage-cloud-pg-credentials"
+  # Chart-managed development Secret. Not recommended for shared clusters:
+  # helm-generated values are not stable across upgrades, so supply
+  # managed.password through an untracked -f file.
+  managed:
+    enabled: false
+    password: ""
+  # pgx sslmode for the app DSN. "require" encrypts without verifying the
+  # CNPG internal CA. Use verify-ca/verify-full with a mounted CA if you
+  # need certificate verification.
+  sslmode: require
+  storage:
+    size: 1Gi
+    # Empty uses the cluster default StorageClass (local-path here).
+    storageClass: ""
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 resources:
   requests:
